@@ -1,21 +1,27 @@
-# Maven build output
-target/
-**/target/
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
 
-# IDE files
+# IDEs
 .idea/
 *.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
 .classpath
 .project
-.settings
-.vscode/
 
-# OS files
+# OS
+.DS_Store
 Thumbs.db
-*.DS_Store
+desktop.ini
 
-# Logs
+# Archives & Logs
+*.zip
+*.7z
+*.tar.gz
 *.log
-
-# Environment
-.env
+hs_err_pid*
+replay_pid*
