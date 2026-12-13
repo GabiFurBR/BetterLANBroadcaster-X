@@ -1,0 +1,43 @@
+# ============================================================
+# BetterLANBroadcasterX (BLBX) - Configuration
+# ============================================================
+
+# Language code for plugin messages.
+language: en
+
+# Enable diagnostic logging (rate-limited).
+debug: false
+
+# Enable anonymous metrics (bStats) when supported by the platform adapter.
+metrics-enabled: true
+
+# Automatically start LAN broadcasting when the server or proxy starts.
+broadcast-enabled: false
+
+# Interval between LAN multicast packets, in milliseconds (50 .. 86400000).
+# 1500 ms matches Minecraft's native LAN pinger cadence.
+broadcast-delay-ms: 1500
+
+# Port advertised in the LAN discovery packet.
+# 0 or "auto" = automatically detect the listening port of the server or proxy.
+broadcast-port: 0
+
+# Network interface mode.
+# auto = use every eligible IPv4 multicast-capable interface.
+# You may also specify an interface name, display name, or IPv4 address.
+network-interface: auto
+
+# Interfaces excluded from automatic selection.
+# Entries may match interface name, display name, or any assigned IPv4 address.
+network-interface-exclude: []
+
+# MOTD advertised in the Minecraft LAN discovery packet.
+# Core placeholders: {online}, {max}
+motd: "A Minecraft Server"
+
+# ============================================================
+# Minecraft LAN Discovery Protocol (keep defaults for vanilla compatibility)
+# ============================================================
+multicast-address: "224.0.2.60"
+multicast-port: 4445
+ttl: 1

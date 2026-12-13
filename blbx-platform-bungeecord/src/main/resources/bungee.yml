@@ -1,0 +1,5 @@
+name: BetterLANBroadcasterX
+version: '${version}'
+main: com.betterlanbroadcasterx.bungee.BetterLANBroadcasterXBungeePlugin
+author: GabiFurBR, myxxr
+description: One broadcaster. Every platform. Native Minecraft LAN multicast discovery for BungeeCord and Waterfall proxies.
