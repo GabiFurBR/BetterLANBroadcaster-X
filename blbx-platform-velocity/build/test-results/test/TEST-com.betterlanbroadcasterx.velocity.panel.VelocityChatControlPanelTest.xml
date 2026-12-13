@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanelTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:28:12.733Z" hostname="KERNELOS-PC" time="1.102">
+  <properties/>
+  <testcase name="enforcesIndependentSessionsTtlExpirationDisconnectCleanupAndPermissionRevocation()" classname="com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanelTest" time="0.242"/>
+  <testcase name="networkCriticalEditRequiresConfirmationSupportsCancellationAndSavesAfterConfirm()" classname="com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanelTest" time="0.474"/>
+  <testcase name="rendersInteractiveClickButtonsAndPlainTextFallbackAndNavigatesAllEightSections()" classname="com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanelTest" time="0.222"/>
+  <testcase name="motdEditingValidatesRejectsInvalidAllowsCancelAndAppliesValidAndLanguageSwitchWorks()" classname="com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanelTest" time="0.125"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

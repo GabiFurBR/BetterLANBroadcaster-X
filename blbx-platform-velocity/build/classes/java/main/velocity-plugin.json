@@ -1,0 +1,1 @@
+{"id":"betterlanbroadcasterx","name":"BetterLANBroadcasterX","version":"0.1.0-SNAPSHOT","description":"One broadcaster. Every platform. Native Minecraft LAN multicast discovery for Velocity proxies.","authors":["GabiFurBR","myxxr"],"dependencies":[],"main":"com.betterlanbroadcasterx.velocity.BetterLANBroadcasterXVelocityPlugin"}
