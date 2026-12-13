@@ -1,0 +1,22 @@
+name: BetterLANBroadcasterX
+version: '${version}'
+main: com.betterlanbroadcasterx.bukkit.BetterLANBroadcasterXBukkitPlugin
+api-version: '1.18'
+description: One broadcaster. Every platform. Native Minecraft LAN multicast discovery for Bukkit and Spigot.
+authors:
+  - GabiFurBR
+  - myxxr
+
+commands:
+  blb:
+    description: BetterLANBroadcasterX administration command
+    aliases:
+      - blbx
+      - betterlanbroadcaster
+    usage: /<command> <help|menu|start|stop|status|reload|info|interfaces>
+    permission: betterlanbroadcasterx.admin
+
+permissions:
+  betterlanbroadcasterx.admin:
+    description: Allows full administrative access to BetterLANBroadcasterX commands and Control Panel
+    default: op

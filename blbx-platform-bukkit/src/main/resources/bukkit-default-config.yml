@@ -1,0 +1,45 @@
+# ============================================================
+# BetterLANBroadcasterX (BLBX) - Bukkit / Spigot Configuration
+# ============================================================
+
+# Language code for plugin messages (default for new installations: pt-BR).
+# Supported: en-US, pt-BR, pt-PT, es-ES, es-MX, fr-FR, de-DE, it-IT, nl-NL,
+#            pl-PL, ru-RU, uk-UA, tr-TR, zh-CN, zh-TW, ja-JP, ko-KR, id-ID
+language: pt-BR
+
+# Enable diagnostic logging (rate-limited).
+debug: false
+
+# Enable anonymous metrics (bStats) when supported and registered in future releases.
+metrics-enabled: true
+
+# Automatically start LAN broadcasting when the server starts.
+broadcast-enabled: false
+
+# Interval between LAN multicast packets, in milliseconds (50 .. 86400000).
+# 1500 ms matches Minecraft's native LAN pinger cadence.
+broadcast-delay-ms: 1500
+
+# Port advertised in the LAN discovery packet.
+# 0 or "auto" = automatically detect the listening port of the server.
+broadcast-port: 0
+
+# Network interface mode.
+# auto = use every eligible IPv4 multicast-capable interface.
+# You may also specify an interface name, display name, or IPv4 address.
+network-interface: auto
+
+# Interfaces excluded from automatic selection.
+# Entries may match interface name, display name, or any assigned IPv4 address.
+network-interface-exclude: []
+
+# MOTD advertised in the Minecraft LAN discovery packet.
+# Supports {online}, {max}, and legacy & color codes.
+motd: "A Minecraft Server"
+
+# ============================================================
+# Minecraft LAN Discovery Protocol (keep defaults for vanilla compatibility)
+# ============================================================
+multicast-address: "224.0.2.60"
+multicast-port: 4445
+ttl: 1
