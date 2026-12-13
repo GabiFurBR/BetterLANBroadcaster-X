@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:54.591Z" hostname="KERNELOS-PC" time="0.495">
+  <properties/>
+  <testcase name="Saves and reloads full configuration synchronously and asynchronously" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.067"/>
+  <testcase name="Rejects non-mapping YAML root without overwriting user file on disk" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.038"/>
+  <testcase name="Preserves existing comments and unknown user keys across saves" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.039"/>
+  <testcase name="Applies safe defaults for missing optional keys in partial/legacy config without overwriting disk" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.008"/>
+  <testcase name="Rejects invalid config values and wrong YAML types without overwriting user file" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.152"/>
+  <testcase name="Creates default commented config.yml atomically when missing and leaves no temp files" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.078"/>
+  <testcase name="Rejects malformed YAML syntax without overwriting or modifying user file on disk" classname="com.betterlanbroadcasterx.core.config.YamlConfigStoreTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

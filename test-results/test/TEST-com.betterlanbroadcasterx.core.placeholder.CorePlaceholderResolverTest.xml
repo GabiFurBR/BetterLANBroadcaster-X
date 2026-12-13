@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolverTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:58.613Z" hostname="KERNELOS-PC" time="0.009">
+  <properties/>
+  <testcase name="Verifies approved project identity constants and noop logger" classname="com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolverTest" time="0.003"/>
+  <testcase name="Replaces {online} and {max} placeholders deterministically in a single pass" classname="com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolverTest" time="0.002"/>
+  <testcase name="Validates non-negative player counts in PlaceholderContext" classname="com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolverTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

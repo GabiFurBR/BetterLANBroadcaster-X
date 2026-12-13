@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.command.BlbxCommandRouterTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:51.453Z" hostname="KERNELOS-PC" time="1.827">
+  <properties/>
+  <testcase name="Executes start, status, info, interfaces, reload, stop, and menu commands through shared admin service" classname="com.betterlanbroadcasterx.core.command.BlbxCommandRouterTest" time="0.515"/>
+  <testcase name="Displays help on empty args and handles invalid usage and unknown subcommands" classname="com.betterlanbroadcasterx.core.command.BlbxCommandRouterTest" time="0.221"/>
+  <testcase name="Recognizes approved command roots and denies unauthorized execution and tab completion" classname="com.betterlanbroadcasterx.core.command.BlbxCommandRouterTest" time="0.269"/>
+  <testcase name="Provides accurate tab-completion for subcommands, locales, and cached interfaces" classname="com.betterlanbroadcasterx.core.command.BlbxCommandRouterTest" time="0.745"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

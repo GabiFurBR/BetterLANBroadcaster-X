@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.network.NetworkInterfaceSelectorTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:57.660Z" hostname="KERNELOS-PC" time="0.09">
+  <properties/>
+  <testcase name="Auto mode throws when all interfaces are filtered out" classname="com.betterlanbroadcasterx.core.network.NetworkInterfaceSelectorTest" time="0.006"/>
+  <testcase name="Auto mode selects all eligible interfaces, deduplicates names, and honors exclusions" classname="com.betterlanbroadcasterx.core.network.NetworkInterfaceSelectorTest" time="0.003"/>
+  <testcase name="Descriptor filters out loopback IPv4 addresses and handles APIPA fallback" classname="com.betterlanbroadcasterx.core.network.NetworkInterfaceSelectorTest" time="0.012"/>
+  <testcase name="Manual mode supports display names with spaces and secondary IPv4 addresses" classname="com.betterlanbroadcasterx.core.network.NetworkInterfaceSelectorTest" time="0.004"/>
+  <testcase name="Manual mode rejects missing, excluded, or ineligible interfaces with explicit errors" classname="com.betterlanbroadcasterx.core.network.NetworkInterfaceSelectorTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

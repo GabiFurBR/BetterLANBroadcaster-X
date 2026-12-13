@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.i18n.YamlTranslationServiceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:55.087Z" hostname="KERNELOS-PC" time="1.579">
+  <properties/>
+  <testcase name="Parses canonical BCP-47 tags, underscores, and legacy short aliases" classname="com.betterlanbroadcasterx.core.i18n.YamlTranslationServiceTest" time="0.007"/>
+  <testcase name="Handles malformed external translation file safely without overwriting user file on disk" classname="com.betterlanbroadcasterx.core.i18n.YamlTranslationServiceTest" time="0.36"/>
+  <testcase name="Generates missing external files, applies external overrides, and falls back to en-US" classname="com.betterlanbroadcasterx.core.i18n.YamlTranslationServiceTest" time="0.93"/>
+  <testcase name="Registers all 18 required locales with complete key parity and pt-BR default" classname="com.betterlanbroadcasterx.core.i18n.YamlTranslationServiceTest" time="0.173"/>
+  <testcase name="Interpolates named placeholders in a single pass and handles unknown keys safely" classname="com.betterlanbroadcasterx.core.i18n.YamlTranslationServiceTest" time="0.103"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

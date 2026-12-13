@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.lifecycle.BroadcasterStateMachineTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:56.670Z" hostname="KERNELOS-PC" time="0.026">
+  <properties/>
+  <testcase name="Allows normal start, stop, retry-after-failure, and idempotent shutdown lifecycle" classname="com.betterlanbroadcasterx.core.lifecycle.BroadcasterStateMachineTest" time="0.003"/>
+  <testcase name="BroadcasterStatus validates counters and provides immutable initial snapshot" classname="com.betterlanbroadcasterx.core.lifecycle.BroadcasterStateMachineTest" time="0.005"/>
+  <testcase name="Rejects illegal state transitions including restarts after terminal shutdown" classname="com.betterlanbroadcasterx.core.lifecycle.BroadcasterStateMachineTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

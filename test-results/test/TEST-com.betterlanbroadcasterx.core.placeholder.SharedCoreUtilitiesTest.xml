@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.betterlanbroadcasterx.core.placeholder.SharedCoreUtilitiesTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-13T04:27:58.622Z" hostname="KERNELOS-PC" time="0.025">
+  <properties/>
+  <testcase name="textControlPanelSessionManagerTracksIndicesExpiresAndPurgesSessions()" classname="com.betterlanbroadcasterx.core.placeholder.SharedCoreUtilitiesTest" time="0.01"/>
+  <testcase name="legacyColorFormatterTranslatesValidCodesAndDetectsMiniMessageTags()" classname="com.betterlanbroadcasterx.core.placeholder.SharedCoreUtilitiesTest" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
