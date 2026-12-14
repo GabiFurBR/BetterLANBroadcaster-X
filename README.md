@@ -27,7 +27,7 @@
 
 Utilizando UDP Multicast IPv4, o BLBX permite que clientes Minecraft compatíveis na mesma rede local encontrem automaticamente um servidor na tela de **Multiplayer**, sem precisar inserir manualmente seu endereço IP ou sua porta.
 
-Na versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-Bukkit-2.1.0.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
+Na versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-2.1.0.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
 
 ### Principais características
 
@@ -47,9 +47,9 @@ Escolha o arquivo correspondente ao ecossistema do seu servidor ou proxy:
 
 | Seu servidor / proxy | Artefato para download |
 | :--- | :--- |
-| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` |
+| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-2.1.0.jar` |
 | **Velocity** | `BetterLANBroadcasterX-Velocity-2.1.0.jar` |
-| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` |
+| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-Bungee-2.1.0.jar` |
 | **Sponge (SpongeAPI 10)** | `BetterLANBroadcasterX-Sponge-2.1.0.jar` |
 
 > **Biblioteca interna (apenas para desenvolvedores):** `blbx-core-2.1.0.jar` já é empacotado automaticamente dentro de cada JAR de plataforma (com `BoostedYAML` relocado em `com.betterlanbroadcasterx.libs.boostedyaml`). Usuários finais **não** devem instalar `blbx-core`.
@@ -108,19 +108,19 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 
 | Plataforma | API / versão de referência | Java mínimo | Artefato | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Homologação inicial |
-| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Build e testes aprovados (homologação manual pendente) |
-| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Build, testes e verificação de bytecode aprovados |
-| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Build, testes e verificação de bytecode aprovados |
-| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | **Experimental** (homologação inicial em `1.21.11`) |
+| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` | 17 / 21 | `BetterLANBroadcasterX-2.1.0.jar` | Homologação inicial |
+| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.1.0.jar` | Build e testes aprovados (homologação manual pendente) |
+| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-2.1.0.jar` | Build, testes e verificação de bytecode aprovados |
+| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.1.0.jar` | Build, testes e verificação de bytecode aprovados |
+| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-2.1.0.jar` | **Experimental** (homologação inicial em `1.21.11`) |
 | **Velocity** | `velocity-api:3.4.0`; testado em `4.1.0-SNAPSHOT` | 17 / 21 | `BetterLANBroadcasterX-Velocity-2.1.0.jar` | Homologação inicial |
-| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` | Build e testes aprovados |
-| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` | Legado (EOL pela PaperMC) |
+| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.1.0.jar` | Build e testes aprovados |
+| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.1.0.jar` | Legado (EOL pela PaperMC) |
 | **Sponge** | `spongeapi:10.0.0` | 17 | `BetterLANBroadcasterX-Sponge-2.1.0.jar` | Build e testes aprovados |
 
 ### Status do suporte ao Folia
 
-- O artefato unificado `BetterLANBroadcasterX-Bukkit-2.1.0.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
+- O artefato unificado `BetterLANBroadcasterX-2.1.0.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
 - Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado em tempo de execução, o BLBX ativa automaticamente `FoliaRegionScheduler`:
   - **Nunca** invoca `Server.getScheduler()` (`BukkitScheduler`), falhando explicitamente caso os schedulers regionais estejam indisponíveis.
   - Operações de jogador, mensagens e abertura/fechamento de inventário são encaminhadas via `EntityScheduler` (`player.getScheduler()`).

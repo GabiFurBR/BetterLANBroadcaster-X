@@ -57,9 +57,9 @@ BetterLANBroadcasterX/
 | Módulo | Depende de | Artefato final |
 | :--- | :--- | :--- |
 | `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.1.0.jar` (biblioteca interna) |
-| `blbx-platform-bukkit` | `blbx-core`, `paper-api:1.20.4-R0.1-SNAPSHOT` (`compileOnly`) | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` |
+| `blbx-platform-bukkit` | `blbx-core`, `paper-api:1.20.4-R0.1-SNAPSHOT` (`compileOnly`) | `BetterLANBroadcasterX-2.1.0.jar` |
 | `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.1.0.jar` |
-| `blbx-platform-bungeecord` | `blbx-core`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` |
+| `blbx-platform-bungeecord` | `blbx-core`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.1.0.jar` |
 | `blbx-platform-sponge` | `blbx-core`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.1.0.jar` |
 
 Todos os 4 artefatos distributáveis relocam `dev.dejvokep.boostedyaml` → `com.betterlanbroadcasterx.libs.boostedyaml`, removem assinaturas e `META-INF/maven/**` + `META-INF/versions/*/module-info.class`, e são auditados automaticamente durante `./gradlew check`.
@@ -81,7 +81,7 @@ Na versão **2.1**, o módulo `:blbx-platform-paper` foi consolidado em `:blbx-p
    - Em servidores Bukkit/Spigot/CraftBukkit, nenhuma classe de `compat/paper` é carregada pela JVM; o plugin usa `BukkitMainThreadScheduler`, `LegacyBukkitMenuRenderer`, `LegacyBukkitChatListener`, `BukkitMessageDispatcher.legacy()` e `LegacyColorFormatter`.
    - Em servidores Paper/Purpur, o plugin ativa automaticamente `PaperAdventureMenuRenderer` (24-bit RGB), `PaperAsyncChatListener` (`AsyncChatEvent`), `PaperAdventureMessageDispatcher` e `PaperMiniMessageBridge`.
 4. **Verificação automática de constant pool em build (`VerifyBukkitArtifactTask`):**
-   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-Bukkit-2.1.0.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
+   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.1.0.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
 
 ---
 

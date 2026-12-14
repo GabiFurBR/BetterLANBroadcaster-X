@@ -41,12 +41,12 @@ tasks.processResources {
 }
 
 tasks.jar {
-    archiveBaseName.set("BetterLANBroadcasterX-Bukkit")
+    archiveBaseName.set("BetterLANBroadcasterX")
     archiveClassifier.set("thin")
 }
 
 val bukkitShadowJar = tasks.named<ShadowJar>("shadowJar") {
-    archiveBaseName.set("BetterLANBroadcasterX-Bukkit")
+    archiveBaseName.set("BetterLANBroadcasterX")
     archiveClassifier.set("")
     relocate("dev.dejvokep.boostedyaml", "com.betterlanbroadcasterx.libs.boostedyaml")
     exclude(

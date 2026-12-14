@@ -42,10 +42,10 @@ jobs:
         run: |
           set -euo pipefail
           ls -lh \
-            blbx-platform-bukkit/build/libs/BetterLANBroadcasterX-Bukkit-*.jar \
-            blbx-platform-velocity/build/libs/BetterLANBroadcasterX-Velocity-*.jar \
-            blbx-platform-bungeecord/build/libs/BetterLANBroadcasterX-BungeeCord-*.jar \
-            blbx-platform-sponge/build/libs/BetterLANBroadcasterX-Sponge-*.jar
+            blbx-platform-bukkit/build/libs/BetterLANBroadcasterX-[0-9]*.jar \
+            blbx-platform-velocity/build/libs/BetterLANBroadcasterX-Velocity-[0-9]*.jar \
+            blbx-platform-bungeecord/build/libs/BetterLANBroadcasterX-Bungee-[0-9]*.jar \
+            blbx-platform-sponge/build/libs/BetterLANBroadcasterX-Sponge-[0-9]*.jar
 
       - name: Upload test reports on failure
         if: failure()
@@ -61,9 +61,9 @@ jobs:
         with:
           name: blbx-distributable-jars
           path: |
-            blbx-platform-bukkit/build/libs/BetterLANBroadcasterX-Bukkit-*.jar
+            blbx-platform-bukkit/build/libs/BetterLANBroadcasterX-*.jar
             blbx-platform-velocity/build/libs/BetterLANBroadcasterX-Velocity-*.jar
-            blbx-platform-bungeecord/build/libs/BetterLANBroadcasterX-BungeeCord-*.jar
+            blbx-platform-bungeecord/build/libs/BetterLANBroadcasterX-Bungee-*.jar
             blbx-platform-sponge/build/libs/BetterLANBroadcasterX-Sponge-*.jar
             !**/*-thin.jar
             !**/*-sources.jar
