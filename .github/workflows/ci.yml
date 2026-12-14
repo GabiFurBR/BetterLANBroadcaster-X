@@ -1,61 +1,141 @@
+
 name: BLBX CI
 
 on:
   push:
-    branches: [ main, master, "refactor/**" ]
+    branches:
+      - main
+      - master
+      - "refactor/**"
   pull_request:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
+# Permissões mínimas necessárias.
 permissions:
   contents: read
+
+# Cancela execuções antigas do mesmo branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-verify:
     name: Build & Verify (JDK ${{ matrix.java }})
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        java: [ "17", "21" ]
+        java: ["17", "21"]
 
     steps:
+      # 1. Obtém o código sem persistir credenciais Git.
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
+      # 2. Configura o JDK da execução atual.
       - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
+      # 3. Valida a integridade do Gradle Wrapper.
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v4
 
+      # 4. Configura Gradle e seu cache.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Clean, test, build, and verify all platform artifacts
-        run: ./gradlew clean test build --warning-mode=all --no-daemon
+      # 5. Executa testes e compila todos os módulos.
+      - name: Clean, test and build
+        run: |
+          ./gradlew clean test build \
+            --warning-mode=all \
+            --no-daemon \
+            --stacktrace
 
-      - name: Verify expected distributable JARs exist
+      # 6. Confirma que todos os artefatos esperados existem.
+      - name: Verify distributable JARs
+        shell: bash
         run: |
           set -euo pipefail
-          ls -lh \
-            blbx-platform-bukkit/build/libs/BetterLANBroadcasterX-[0-9]*.jar \
-            blbx-platform-velocity/build/libs/BetterLANBroadcasterX-Velocity-[0-9]*.jar \
-            blbx-platform-bungeecord/build/libs/BetterLANBroadcasterX-Bungee-[0-9]*.jar \
-            blbx-platform-sponge/build/libs/BetterLANBroadcasterX-Sponge-[0-9]*.jar
 
+          check_jar() {
+            local directory="$1"
+            local pattern="$2"
+            local description="$3"
+
+            if [[ ! -d "$directory" ]]; then
+              echo "::error::Directory not found: $directory"
+              return 1
+            fi
+
+            local -a jars=()
+
+            while IFS= read -r jar; do
+              jars+=("$jar")
+            done < <(
+              find "$directory" \
+                -maxdepth 1 \
+                -type f \
+                -name "$pattern" \
+                ! -name '*-thin.jar' \
+                ! -name '*-sources.jar' \
+                ! -name '*-javadoc.jar' \
+                -print
+            )
+
+            if (( ${#jars[@]} == 0 )); then
+              echo "::error::Missing distributable JAR: $description"
+              return 1
+            fi
+
+            echo "Verified: $description"
+            printf '%s\n' "${jars[@]}"
+          }
+
+          check_jar \
+            "blbx-platform-bukkit/build/libs" \
+            "BetterLANBroadcasterX-[0-9]*.jar" \
+            "Bukkit"
+
+          check_jar \
+            "blbx-platform-velocity/build/libs" \
+            "BetterLANBroadcasterX-Velocity-[0-9]*.jar" \
+            "Velocity"
+
+          check_jar \
+            "blbx-platform-bungeecord/build/libs" \
+            "BetterLANBroadcasterX-Bungee-[0-9]*.jar" \
+            "BungeeCord"
+
+          check_jar \
+            "blbx-platform-sponge/build/libs" \
+            "BetterLANBroadcasterX-Sponge-[0-9]*.jar" \
+            "Sponge"
+
+      # 7. Preserva os relatórios quando uma execução falha.
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports-jdk-${{ matrix.java }}
           path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload distributable artifacts (JDK 21)
+      # 8. Disponibiliza os JARs da execução JDK 21.
+      - name: Upload distributable artifacts
         if: matrix.java == '21'
         uses: actions/upload-artifact@v4
         with:
@@ -67,4 +147,6 @@ jobs:
             blbx-platform-sponge/build/libs/BetterLANBroadcasterX-Sponge-*.jar
             !**/*-thin.jar
             !**/*-sources.jar
+            !**/*-javadoc.jar
+          if-no-files-found: error
           retention-days: 14
