@@ -158,7 +158,7 @@ class PaperGuiManagerTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 BroadcastConfig.defaults().toBuilder().language("pt-BR").build(),
-                "0.1.0-SNAPSHOT"
+                "2.0.0"
         );
 
         controller = new ControlPanelController(adminService, translations);

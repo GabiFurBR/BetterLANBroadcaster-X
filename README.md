@@ -85,7 +85,7 @@ O BLBX é organizado em seis módulos Gradle independentes, com responsabilidade
 - **Compatibilidade controlada:** os artefatos são compilados com bytecode Java 17.
 - **Separação de interfaces:** plataformas com suporte a inventários utilizam GUI; as demais utilizam interfaces textuais.
 
-Para entender os componentes e suas responsabilidades em profundidade, consulte [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
+Para entender os componentes e suas responsabilidades em profundidade, consulte [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -113,19 +113,19 @@ O Java mínimo em execução depende da plataforma e da versão do próprio serv
 
 | Plataforma | Arquivo |
 | :--- | :--- |
-| Paper / Purpur | `BetterLANBroadcasterX-Paper-0.1.0-SNAPSHOT.jar` |
-| Folia | `BetterLANBroadcasterX-Paper-Folia-Experimental-0.1.0-SNAPSHOT.jar` |
-| Spigot / Bukkit | `BetterLANBroadcasterX-Bukkit-Spigot-0.1.0-SNAPSHOT.jar` |
-| Velocity | `BetterLANBroadcasterX-Velocity-0.1.0-SNAPSHOT.jar` |
-| BungeeCord / Waterfall | `BetterLANBroadcasterX-BungeeCord-0.1.0-SNAPSHOT.jar` |
-| Sponge | `BetterLANBroadcasterX-Sponge-0.1.0-SNAPSHOT.jar` |
-| Core | `blbx-core-0.1.0-SNAPSHOT.jar` |
+| Paper / Purpur | `BetterLANBroadcasterX-Paper-2.0.0.jar` |
+| Folia | `BetterLANBroadcasterX-Paper-Folia-Experimental-2.0.0.jar` |
+| Spigot / Bukkit | `BetterLANBroadcasterX-Bukkit-Spigot-2.0.0.jar` |
+| Velocity | `BetterLANBroadcasterX-Velocity-2.0.0.jar` |
+| BungeeCord / Waterfall | `BetterLANBroadcasterX-BungeeCord-2.0.0.jar` |
+| Sponge | `BetterLANBroadcasterX-Sponge-2.0.0.jar` |
+| Core | `blbx-core-2.0.0.jar` |
 
 > **Atenção:** Folia é distribuído separadamente como experimental e não possui certificação de produção. Build e testes automatizados aprovados não significam, por si só, homologação manual em todas as versões.
 
 As versões legadas que exigem Java 8/11 e SpongeAPI 11–17 não fazem parte da compatibilidade prometida por este conjunto de artefatos.
 
-Para detalhes sobre as decisões de compatibilidade e a estratégia de versões Java, consulte [MULTIPLATFORM_EXPANSION_REPORT.md](docs/releases/MULTIPLATFORM_EXPANSION_REPORT.md).
+Para detalhes sobre as decisões de compatibilidade e a estratégia de versões Java, consulte [MULTIPLATFORM_EXPANSION_REPORT.md](MULTIPLATFORM_EXPANSION_REPORT.md).
 
 ---
 
@@ -264,13 +264,13 @@ O desenvolvimento do BLBX foi dividido em fases para facilitar auditorias, imple
 
 | Fase | Escopo | Documentação |
 | :--- | :--- | :--- |
-| 0 | Auditoria e avaliação técnica | [AUDIT_REPORT.md](docs/audits/AUDIT_REPORT.md) |
-| 1 | Fundação, Gradle e Core | [PHASE1_REPORT.md](docs/development/PHASE1_REPORT.md) |
-| 2A | Motor Multicast NIO e persistência YAML | [PHASE2A_REPORT.md](docs/development/PHASE2A_REPORT.md) |
-| 2B | Administração, 18 idiomas, comandos e painel abstrato | [PHASE2B_REPORT.md](docs/development/PHASE2B_REPORT.md) |
-| 3A | Paper/Purpur, GUI, Folia experimental e correções | [PHASE3A_REPORT.md](docs/development/PHASE3A_REPORT.md) |
-| 3B | Adaptador Velocity | [PHASE3B_REPORT.md](docs/development/PHASE3B_REPORT.md) |
-| 3C–3F e 4 | Bukkit, BungeeCord, Sponge e expansão multiplataforma | [MULTIPLATFORM_EXPANSION_REPORT.md](docs/releases/MULTIPLATFORM_EXPANSION_REPORT.md) |
+| 0 | Auditoria e avaliação técnica | [AUDIT_REPORT.md](AUDIT_REPORT.md) |
+| 1 | Fundação, Gradle e Core | [PHASE1_REPORT.md](PHASE1_REPORT.md) |
+| 2A | Motor Multicast NIO e persistência YAML | [PHASE2A_REPORT.md](PHASE2A_REPORT.md) |
+| 2B | Administração, 18 idiomas, comandos e painel abstrato | [PHASE2B_REPORT.md](PHASE2B_REPORT.md) |
+| 3A | Paper/Purpur, GUI, Folia experimental e correções | [PHASE3A_REPORT.md](PHASE3A_REPORT.md) |
+| 3B | Adaptador Velocity | [PHASE3B_REPORT.md](PHASE3B_REPORT.md) |
+| 3C–3F e 4 | Bukkit, BungeeCord, Sponge e expansão multiplataforma | [MULTIPLATFORM_EXPANSION_REPORT.md](MULTIPLATFORM_EXPANSION_REPORT.md) |
 
 Os relatórios representam o histórico técnico de cada etapa. Para informações sobre a arquitetura e o estado atual do projeto, consulte as seções correspondentes deste README e os documentos técnicos específicos.
 

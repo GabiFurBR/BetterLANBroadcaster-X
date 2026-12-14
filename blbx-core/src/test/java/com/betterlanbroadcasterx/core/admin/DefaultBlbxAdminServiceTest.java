@@ -272,7 +272,7 @@ class DefaultBlbxAdminServiceTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 initialConfig,
-                "0.1.0-SNAPSHOT"
+                "2.0.0"
         );
 
         return new Fixture(configFile, store, translations, engine, admin);

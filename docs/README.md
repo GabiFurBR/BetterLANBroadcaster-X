@@ -8,11 +8,11 @@ Technical documentation for BetterLANBroadcasterX.
 
 ## Development History
 
-- [Phase 1](development/PHASE1_REPORT.md)
-- [Phase 2A](development/PHASE2A_REPORT.md)
-- [Phase 2B](development/PHASE2B_REPORT.md)
-- [Phase 3A](development/PHASE3A_REPORT.md)
-- [Phase 3B](development/PHASE3B_REPORT.md)
+- [Phase 1](audits/PHASE1_REPORT.md)
+- [Phase 2A](audits/PHASE2A_REPORT.md)
+- [Phase 2B](audits/PHASE2B_REPORT.md)
+- [Phase 3A](audits/PHASE3A_REPORT.md)
+- [Phase 3B](audits/PHASE3B_REPORT.md)
 
 ## Audits
 
