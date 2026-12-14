@@ -298,7 +298,7 @@ class ControlPanelControllerTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 initial,
-                "2.0.0"
+                "2.1.0"
         );
 
         ControlPanelController controller = new ControlPanelController(adminService, translations);

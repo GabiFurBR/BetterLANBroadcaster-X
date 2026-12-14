@@ -257,7 +257,7 @@ class BlbxCommandRouterTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 initial,
-                "2.0.0"
+                "2.1.0"
         );
 
         ControlPanelController panelController = new ControlPanelController(adminService, translations);

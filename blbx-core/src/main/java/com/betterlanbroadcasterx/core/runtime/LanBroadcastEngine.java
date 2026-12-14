@@ -250,37 +250,45 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         stateMachine.transitionTo(BroadcasterState.STARTING);
         publishStatus();
 
-        try {
-            int resolvedPort = resolveAdvertisedPort(config);
-            List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
-            List<NetworkInterfaceDescriptor> selected = interfaceSelector.select(
-                    discovered,
-                    config.networkInterface(),
-                    config.networkInterfaceExcludes()
-            );
+            boolean transportOpened = false;
+            try {
+                int resolvedPort = resolveAdvertisedPort(config);
+                List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
+                List<NetworkInterfaceDescriptor> selected = interfaceSelector.select(
+                        discovered,
+                        config.networkInterface(),
+                        config.networkInterfaceExcludes()
+                );
 
-            transport.open(config, selected);
-            activeConfig = config;
-            advertisedPort = resolvedPort;
-            lastError = null;
-            invalidatePayloadCache();
+                transport.open(config, selected);
+                transportOpened = true;
+                activeConfig = config;
+                advertisedPort = resolvedPort;
+                lastError = null;
+                hasAttemptedRecovery = false;
+                invalidatePayloadCache();
 
-            stateMachine.transitionTo(BroadcasterState.RUNNING);
-            schedulePeriodicTask(config.broadcastIntervalMs());
-            publishStatus();
+                stateMachine.transitionTo(BroadcasterState.RUNNING);
+                schedulePeriodicTask(config.broadcastIntervalMs());
+                publishStatus();
 
-            if (config.debug()) {
-                logger.info("[DEBUG] Broadcaster started on port " + resolvedPort
-                        + " using " + transport.activeInterfaces().size() + " interface(s).");
+                if (config.debug()) {
+                    logger.info("[DEBUG] Broadcaster started on port " + resolvedPort
+                            + " using " + transport.activeInterfaces().size() + " interface(s).");
+                }
+            } catch (IOException | RuntimeException exception) {
+                cancelPeriodicTask();
+                if (transportOpened) {
+                    closeTransportSafely();
+                }
+                lastError = exception.getMessage();
+                BroadcasterState currentAfterFailure = stateMachine.current();
+                if (currentAfterFailure == BroadcasterState.STARTING || currentAfterFailure == BroadcasterState.RUNNING) {
+                    stateMachine.transitionTo(BroadcasterState.FAILED);
+                }
+                publishStatus();
+                throw exception;
             }
-        } catch (IOException | RuntimeException exception) {
-            lastError = exception.getMessage();
-            if (stateMachine.current() == BroadcasterState.STARTING) {
-                stateMachine.transitionTo(BroadcasterState.FAILED);
-            }
-            publishStatus();
-            throw exception;
-        }
     }
 
     private void reconfigureInternal(BroadcastConfig newConfig) throws IOException {
@@ -300,7 +308,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         boolean networkChanged = isNetworkConfigChanged(activeConfig, newConfig);
         boolean intervalChanged = activeConfig.broadcastIntervalMs() != newConfig.broadcastIntervalMs();
 
-        if (networkChanged) {
+        if (networkChanged || transport.activeInterfaces().isEmpty()) {
             List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
             List<NetworkInterfaceDescriptor> selected = interfaceSelector.select(
                     discovered,
@@ -309,6 +317,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
             );
             // Transport replaces channels atomically only if opening the new set succeeds.
             transport.open(newConfig, selected);
+            hasAttemptedRecovery = false;
         }
 
         activeConfig = newConfig;
@@ -338,6 +347,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
 
         stateMachine.transitionTo(BroadcasterState.STOPPING);
         cancelPeriodicTask();
+        invalidatePayloadCache();
         try {
             transport.close();
         } finally {

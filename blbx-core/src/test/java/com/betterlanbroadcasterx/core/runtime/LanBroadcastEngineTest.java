@@ -315,6 +315,79 @@ class LanBroadcastEngineTest {
         }
     }
 
+    @Test
+    @DisplayName("Repeated start/stop cycles cancel prior tasks, close sockets, and reset recovery throttling")
+    void repeatedStartStopCyclesReleaseResourcesCleanly() {
+        List<ManualTaskHandle> createdHandles = new ArrayList<>();
+        ManualScheduler scheduler = new ManualScheduler() {
+            @Override
+            public ScheduledTaskHandle scheduleAtFixedRate(Runnable task, Duration initialDelay, Duration period) {
+                ScheduledTaskHandle handle = super.scheduleAtFixedRate(task, initialDelay, period);
+                createdHandles.add((ManualTaskHandle) handle);
+                return handle;
+            }
+        };
+        FakeTransport transport = new FakeTransport();
+        AtomicLong nanoClock = new AtomicLong(1_000_000_000L);
+        LanBroadcastEngine engine = createEngine(
+                () -> List.of(ETH0),
+                transport,
+                fixedStatus(25565),
+                scheduler,
+                nanoClock,
+                new AtomicLong(10_000L)
+        );
+
+        for (int i = 0; i < 3; i++) {
+            engine.start(BroadcastConfig.defaults()).join();
+            assertEquals(BroadcasterState.RUNNING, engine.state());
+            engine.executeBroadcastCycle();
+            engine.stop().join();
+            assertEquals(BroadcasterState.STOPPED, engine.state());
+            assertTrue(transport.activeInterfaces().isEmpty());
+        }
+
+        assertEquals(3, createdHandles.size());
+        assertTrue(createdHandles.stream().allMatch(ManualTaskHandle::isCancelled));
+        assertEquals(3, transport.openCalls.get());
+        assertEquals(3, transport.closeCalls.get());
+    }
+
+    @Test
+    @DisplayName("Failure after transport open during startup closes transport without leaking sockets")
+    void startupFailureAfterTransportOpenClosesTransport() {
+        BlbxScheduler failingScheduler = new BlbxScheduler() {
+            @Override
+            public void runAsync(Runnable task) {
+                task.run();
+            }
+
+            @Override
+            public ScheduledTaskHandle scheduleAtFixedRate(Runnable task, Duration initialDelay, Duration period) {
+                throw new IllegalStateException("Simulated scheduler rejection");
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        FakeTransport transport = new FakeTransport();
+        LanBroadcastEngine engine = createEngine(
+                () -> List.of(ETH0),
+                transport,
+                fixedStatus(25565),
+                failingScheduler,
+                new AtomicLong(0L),
+                new AtomicLong(1_000L)
+        );
+
+        assertThrows(CompletionException.class, () -> engine.start(BroadcastConfig.defaults()).join());
+        assertEquals(BroadcasterState.FAILED, engine.state());
+        assertEquals(1, transport.openCalls.get());
+        assertEquals(1, transport.closeCalls.get());
+        assertTrue(transport.activeInterfaces().isEmpty());
+    }
+
     private static LanBroadcastEngine createEngine(
             NetworkInterfaceProvider provider,
             MulticastTransport transport,
@@ -355,7 +428,7 @@ class LanBroadcastEngineTest {
         };
     }
 
-    private static final class ManualScheduler implements BlbxScheduler {
+    private static class ManualScheduler implements BlbxScheduler {
         Duration lastPeriod;
         ManualTaskHandle lastHandle;
 

@@ -11,6 +11,7 @@ import java.net.NetworkInterface;
 import java.net.StandardProtocolFamily;
 import java.net.StandardSocketOptions;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedChannelException;
 import java.nio.channels.DatagramChannel;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,6 +97,10 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
         int failed = 0;
 
         for (InterfaceChannel entry : current.channels) {
+            if (!entry.channel.isOpen()) {
+                failed++;
+                continue;
+            }
             try {
                 buffer.rewind();
                 int written = entry.channel.send(buffer, current.destination);
@@ -104,6 +109,9 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
                             + "': sent " + written + " of " + payload.length + " bytes.");
                 }
                 sent++;
+            } catch (ClosedChannelException closed) {
+                failed++;
+                logger.debug("Skipped multicast send on closed channel '" + entry.descriptor.name() + "'.");
             } catch (IOException | RuntimeException exception) {
                 failed++;
                 logger.warn("Multicast send failed on interface '" + entry.descriptor.name() + "'.", exception);
@@ -159,6 +167,7 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
         DatagramChannel channel = null;
         try {
             channel = DatagramChannel.open(StandardProtocolFamily.INET);
+            channel.setOption(StandardSocketOptions.SO_REUSEADDR, true);
             channel.setOption(StandardSocketOptions.IP_MULTICAST_TTL, ttl);
             channel.setOption(StandardSocketOptions.IP_MULTICAST_IF, networkInterface);
             // Sender sockets do not join the multicast group; binding to wildcard ephemeral port
