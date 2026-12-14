@@ -1,5 +1,6 @@
 # ============================================================
-# BetterLANBroadcasterX (BLBX) - Bukkit / Spigot Configuration
+# BetterLANBroadcasterX (BLBX) - Bukkit Ecosystem Configuration
+# Compatible with Bukkit, CraftBukkit, Spigot, Paper, Purpur, and Folia (Experimental)
 # ============================================================
 
 # Language code for plugin messages (default for new installations: pt-BR).
@@ -34,7 +35,7 @@ network-interface: auto
 network-interface-exclude: []
 
 # MOTD advertised in the Minecraft LAN discovery packet.
-# Supports {online}, {max}, and legacy & color codes.
+# Supports {online}, {max}, legacy & color codes, and MiniMessage tags on Paper/Purpur/Folia.
 motd: "A Minecraft Server"
 
 # ============================================================
