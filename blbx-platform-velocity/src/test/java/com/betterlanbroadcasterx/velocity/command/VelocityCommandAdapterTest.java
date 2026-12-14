@@ -15,7 +15,7 @@ import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanel;
-import com.betterlanbroadcasterx.velocity.panel.VelocityPanelSessionManager;
+import com.betterlanbroadcasterx.core.menu.TextControlPanelSessionManager;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
@@ -45,7 +45,7 @@ class VelocityCommandAdapterTest {
 
     private YamlTranslationService translations;
     private BlbxAdminService adminService;
-    private VelocityPanelSessionManager sessionManager;
+    private TextControlPanelSessionManager sessionManager;
     private VelocityCommandAdapter adapter;
 
     @BeforeEach
@@ -126,14 +126,14 @@ class VelocityCommandAdapterTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 BroadcastConfig.defaults().toBuilder().language("pt-BR").build(),
-                "0.1.0-SNAPSHOT"
+                "2.1.0"
         );
 
         ProxyServer proxy = mock(ProxyServer.class);
         when(proxy.getVersion()).thenReturn(new ProxyVersion("Velocity", "PaperMC", "3.4.0"));
 
         ControlPanelController controller = new ControlPanelController(adminService, translations);
-        sessionManager = new VelocityPanelSessionManager();
+        sessionManager = new TextControlPanelSessionManager();
         VelocityChatControlPanel chatPanel = new VelocityChatControlPanel(
                 proxy,
                 controller,

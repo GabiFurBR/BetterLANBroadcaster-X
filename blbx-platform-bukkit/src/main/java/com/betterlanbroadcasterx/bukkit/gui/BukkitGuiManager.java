@@ -1,6 +1,7 @@
 package com.betterlanbroadcasterx.bukkit.gui;
 
 import com.betterlanbroadcasterx.bukkit.command.BukkitCommandSender;
+import com.betterlanbroadcasterx.bukkit.platform.BukkitMessageDispatcher;
 import com.betterlanbroadcasterx.bukkit.scheduler.BukkitPlatformScheduler;
 import com.betterlanbroadcasterx.core.BlbxIdentity;
 import com.betterlanbroadcasterx.core.command.CommandSender;
@@ -21,7 +22,6 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 
@@ -30,11 +30,19 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Coordinates the 54-slot Bukkit/Spigot administrative GUI with full inventory protection,
- * independent per-player sessions, and main-thread-dispatched {@link AsyncPlayerChatEvent} MOTD editing.
+ * Coordinates the live 54-slot administrative GUI across Bukkit, Spigot, Paper, Purpur, and Folia.
+ *
+ * <p>Enforces unconditional inventory security, per-player isolated sessions, permission checks on
+ * the player's owning thread (main thread or Folia EntityScheduler), and race-free async chat input
+ * handoff delegated from either {@link LegacyBukkitChatListener} (Bukkit/Spigot) or
+ * {@code PaperAsyncChatListener} (Paper/Purpur/Folia).</p>
  */
 public final class BukkitGuiManager implements ControlPanelOpener, Listener {
 
+    /**
+     * Thread-safe permission snapshot created only AFTER verifying {@link BlbxIdentity#ADMIN_PERMISSION}
+     * on the player's owning thread, ensuring async continuations never invoke Bukkit player state off-thread.
+     */
     private static final PermissionSubject VERIFIED_ADMIN_SUBJECT =
             permission -> BlbxIdentity.ADMIN_PERMISSION.equals(permission);
 
@@ -42,6 +50,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
     private final BukkitMenuRenderer renderer;
     private final BukkitGuiSessionManager sessionManager;
     private final BukkitPlatformScheduler scheduler;
+    private final BukkitMessageDispatcher messageDispatcher;
     private final TranslationService translationService;
     private final BlbxLogger logger;
 
@@ -53,10 +62,31 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
             TranslationService translationService,
             BlbxLogger logger
     ) {
+        this(
+                controller,
+                renderer,
+                sessionManager,
+                scheduler,
+                BukkitMessageDispatcher.legacy(),
+                translationService,
+                logger
+        );
+    }
+
+    public BukkitGuiManager(
+            ControlPanelController controller,
+            BukkitMenuRenderer renderer,
+            BukkitGuiSessionManager sessionManager,
+            BukkitPlatformScheduler scheduler,
+            BukkitMessageDispatcher messageDispatcher,
+            TranslationService translationService,
+            BlbxLogger logger
+    ) {
         this.controller = Objects.requireNonNull(controller, "controller must not be null");
         this.renderer = Objects.requireNonNull(renderer, "renderer must not be null");
         this.sessionManager = Objects.requireNonNull(sessionManager, "sessionManager must not be null");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler must not be null");
+        this.messageDispatcher = Objects.requireNonNull(messageDispatcher, "messageDispatcher must not be null");
         this.translationService = Objects.requireNonNull(translationService, "translationService must not be null");
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
     }
@@ -69,7 +99,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
         }
         scheduler.runForPlayer(player, () -> {
             if (!player.hasPermission(BlbxIdentity.ADMIN_PERMISSION)) {
-                player.sendMessage(prefixed("command.permission_denied"));
+                messageDispatcher.send(player, prefixed("command.permission_denied"));
                 return;
             }
             BukkitGuiSessionManager.ActiveGuiSession active = sessionManager.openNewSession(
@@ -77,7 +107,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
                     session,
                     initialView
             );
-            openInventoryOnMainThread(player, active, initialView);
+            openInventoryOnPlayerThread(player, active, initialView);
         });
     }
 
@@ -88,6 +118,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
             return;
         }
 
+        // Unconditionally block every inventory manipulation while the BLBX GUI is open.
         event.setCancelled(true);
 
         if (!(event.getWhoClicked() instanceof Player player)) {
@@ -128,7 +159,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
         controller.handleClick(VERIFIED_ADMIN_SUBJECT, active.coreSession(), active.currentView(), slot)
                 .whenComplete((result, error) -> {
                     if (error != null) {
-                        logger.error("Error handling BLBX Bukkit Control Panel click for " + player.getName() + ".", error);
+                        logger.error("Error handling BLBX Control Panel click for " + player.getName() + ".", error);
                         return;
                     }
                     applyInteractionResult(player, active, result);
@@ -162,42 +193,53 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
         sessionManager.remove(event.getPlayer().getUniqueId());
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onAsyncPlayerChat(AsyncPlayerChatEvent event) {
-        Player player = event.getPlayer();
+    /**
+     * Atomically claims an awaiting MOTD chat input from an asynchronous chat event thread without
+     * invoking unsafe Bukkit player methods off-thread, then dispatches permission verification,
+     * session validation, and inventory updates onto the player's owning scheduler.
+     *
+     * @return {@code true} if the chat message was claimed by an active BLBX editing session and the
+     *         caller should cancel the chat event
+     */
+    public boolean handleAsyncChatInput(Player player, String rawInput) {
+        Objects.requireNonNull(player, "player must not be null");
         UUID playerUuid = player.getUniqueId();
         Optional<UUID> claimedTokenOpt = sessionManager.claimAwaitingTextInput(playerUuid);
         if (claimedTokenOpt.isEmpty()) {
-            return;
+            return false;
         }
 
-        event.setCancelled(true);
         UUID expectedToken = claimedTokenOpt.get();
-        String rawInput = event.getMessage() == null ? "" : event.getMessage().trim();
-
-        scheduler.runForPlayer(player, () -> processClaimedChatInputOnMainThread(player, expectedToken, rawInput));
+        String sanitizedInput = rawInput == null ? "" : rawInput.trim();
+        scheduler.runForPlayer(player, () -> processClaimedChatInputOnPlayerThread(player, expectedToken, sanitizedInput));
+        return true;
     }
 
-    private void processClaimedChatInputOnMainThread(Player player, UUID expectedToken, String rawInput) {
+    private void processClaimedChatInputOnPlayerThread(Player player, UUID expectedToken, String rawInput) {
         UUID playerUuid = player.getUniqueId();
         if (!player.hasPermission(BlbxIdentity.ADMIN_PERMISSION)) {
             sessionManager.remove(playerUuid);
-            player.sendMessage(prefixed("command.permission_denied"));
+            messageDispatcher.send(player, prefixed("command.permission_denied"));
             return;
         }
         Optional<BukkitGuiSessionManager.ActiveGuiSession> sessionOpt =
                 sessionManager.getValidSession(playerUuid, expectedToken);
         if (sessionOpt.isEmpty()) {
-            player.sendMessage(prefixed("menu.settings.cancelled"));
+            messageDispatcher.send(player, prefixed("menu.settings.cancelled"));
             return;
         }
 
         BukkitGuiSessionManager.ActiveGuiSession active = sessionOpt.get();
+        if (!active.playerUuid().equals(playerUuid)) {
+            messageDispatcher.send(player, prefixed("command.permission_denied"));
+            return;
+        }
+
         if ("cancel".equalsIgnoreCase(rawInput) || "cancelar".equalsIgnoreCase(rawInput)) {
             active.coreSession().clearPendingEdit();
             controller.render(VERIFIED_ADMIN_SUBJECT, active.coreSession()).whenComplete((result, error) -> {
                 if (error != null) {
-                    logger.error("Failed to reopen Bukkit Control Panel after cancelled chat input.", error);
+                    logger.error("Failed to reopen Control Panel after cancelled chat input.", error);
                     return;
                 }
                 sendPlayerMessage(player, prefixed("menu.settings.cancelled"));
@@ -211,7 +253,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
         controller.submitTextInput(VERIFIED_ADMIN_SUBJECT, active.coreSession(), rawInput)
                 .whenComplete((result, error) -> {
                     if (error != null) {
-                        logger.error("Error submitting MOTD chat input on Bukkit for " + player.getName() + ".", error);
+                        logger.error("Error submitting MOTD chat input for " + player.getName() + ".", error);
                         return;
                     }
                     applyInteractionResult(player, active, result);
@@ -266,10 +308,10 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
             BukkitGuiSessionManager.ActiveGuiSession active,
             MenuView view
     ) {
-        scheduler.runForPlayer(player, () -> openInventoryOnMainThread(player, active, view));
+        scheduler.runForPlayer(player, () -> openInventoryOnPlayerThread(player, active, view));
     }
 
-    private void openInventoryOnMainThread(
+    private void openInventoryOnPlayerThread(
             Player player,
             BukkitGuiSessionManager.ActiveGuiSession active,
             MenuView view
@@ -291,7 +333,7 @@ public final class BukkitGuiManager implements ControlPanelOpener, Listener {
         if (text == null || text.isBlank()) {
             return;
         }
-        scheduler.runForPlayer(player, () -> player.sendMessage(text));
+        scheduler.runForPlayer(player, () -> messageDispatcher.send(player, text));
     }
 
     private String prefixed(String key) {

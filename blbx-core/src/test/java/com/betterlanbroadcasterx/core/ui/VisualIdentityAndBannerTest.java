@@ -58,7 +58,7 @@ class VisualIdentityAndBannerTest {
     @Test
     void startupBannerIsAlwaysEnglishAlignedAndSafeInPlainAndAnsiModes() {
         TerminalBannerRenderer.StartupBannerInfo info = TerminalBannerRenderer.StartupBannerInfo.of(
-                "0.1.0-SNAPSHOT",
+                "2.1.0",
                 "Paper",
                 "1.21.11",
                 SupportedLocale.JA_JP,
@@ -95,12 +95,12 @@ class VisualIdentityAndBannerTest {
 
         // Failure & shutdown banners
         List<String> failure = new TerminalBannerRenderer(TerminalCapabilities.PLAIN_UNICODE)
-                .renderStartupFailure("0.1.0-SNAPSHOT", "Velocity", "Malformed config.yml");
+                .renderStartupFailure("2.1.0", "Velocity", "Malformed config.yml");
         assertTrue(String.join("\n", failure).contains("Initialization failed"));
         assertTrue(String.join("\n", failure).contains("Rolled back cleanly"));
 
         List<String> shutdown = new TerminalBannerRenderer(TerminalCapabilities.PLAIN_UNICODE)
-                .renderShutdown("0.1.0-SNAPSHOT", "Velocity");
+                .renderShutdown("2.1.0", "Velocity");
         assertTrue(String.join("\n", shutdown).contains("Broadcaster stopped and resources released"));
     }
 

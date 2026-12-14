@@ -173,6 +173,26 @@ class DefaultBlbxAdminServiceTest {
         assertEquals(List.of(ETH0), restored.selected());
     }
 
+    @Test
+    @DisplayName("Concurrent configuration updates are serialized without lost updates")
+    void concurrentConfigMutationsPreserveAllChanges() throws IOException {
+        Fixture fixture = createFixture(BroadcastConfig.defaults());
+
+        var f1 = fixture.admin.updateConfig("motd", b -> b.motd("Serialized MOTD"));
+        var f2 = fixture.admin.updateConfig("broadcast-delay-ms", b -> b.broadcastIntervalMs(2500L));
+        var f3 = fixture.admin.selectLanguage("es-ES");
+
+        assertTrue(f1.join().success());
+        assertTrue(f2.join().success());
+        assertTrue(f3.join().success());
+
+        BroadcastConfig persisted = fixture.configStore.reload();
+        assertEquals("Serialized MOTD", persisted.motd());
+        assertEquals(2500L, persisted.broadcastIntervalMs());
+        assertEquals("es-es", persisted.language());
+        assertEquals(SupportedLocale.ES_ES, fixture.admin.activeLocale());
+    }
+
     private Fixture createFixture(BroadcastConfig initialConfig) throws IOException {
         Path configFile = tempDir.resolve("config.yml");
         YamlConfigStore store = new YamlConfigStore(configFile, Runnable::run);
@@ -272,7 +292,7 @@ class DefaultBlbxAdminServiceTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 initialConfig,
-                "0.1.0-SNAPSHOT"
+                "2.1.0"
         );
 
         return new Fixture(configFile, store, translations, engine, admin);

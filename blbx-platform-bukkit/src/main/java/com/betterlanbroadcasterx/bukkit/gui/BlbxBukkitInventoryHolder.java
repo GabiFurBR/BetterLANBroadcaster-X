@@ -35,7 +35,7 @@ public final class BlbxBukkitInventoryHolder implements InventoryHolder {
         return section;
     }
 
-    void bindInventory(Inventory inventory) {
+    public void bindInventory(Inventory inventory) {
         this.inventory = Objects.requireNonNull(inventory, "inventory must not be null");
     }
 

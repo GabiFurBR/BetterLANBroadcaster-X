@@ -77,7 +77,7 @@ class BungeeAdapterTest {
                 plugin,
                 proxy,
                 tempDir,
-                "0.1.0-SNAPSHOT",
+                "2.1.0",
                 BlbxLogger.noop(),
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.30"), true, false, true, false, false)),
                 transport,
@@ -115,7 +115,7 @@ class BungeeAdapterTest {
                 mock(Plugin.class),
                 mockBungeeProxy("Waterfall", 25565, 0, 50),
                 brokenDir,
-                "0.1.0-SNAPSHOT",
+                "2.1.0",
                 BlbxLogger.noop(),
                 List::of,
                 transport,
@@ -180,7 +180,7 @@ class BungeeAdapterTest {
                 mock(Plugin.class),
                 proxy,
                 tempDir,
-                "0.1.0-SNAPSHOT",
+                "2.1.0",
                 BlbxLogger.noop(),
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.30"), true, false, true, false, false)),
                 transport,
@@ -224,7 +224,7 @@ class BungeeAdapterTest {
                 mock(Plugin.class),
                 proxy,
                 tempDir,
-                "0.1.0-SNAPSHOT",
+                "2.1.0",
                 BlbxLogger.noop(),
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.10"), true, false, true, false, false)),
                 mock(MulticastTransport.class),
@@ -373,6 +373,7 @@ class BungeeAdapterTest {
         return player;
     }
 
+    @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo
     private static ProxyServer mockBungeeProxy(String name, int listenerPort, int online, int max) {
         ProxyServer proxy = mock(ProxyServer.class);
         ProxyConfig config = mock(ProxyConfig.class);

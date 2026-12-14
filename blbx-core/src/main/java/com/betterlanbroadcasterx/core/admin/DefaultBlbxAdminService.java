@@ -27,6 +27,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -49,6 +50,8 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     private final AtomicReference<BroadcastConfig> currentConfigRef;
     private final AtomicReference<TranslationReloadResult> lastTranslationReloadRef = new AtomicReference<>();
+    private final AtomicReference<CompletableFuture<Void>> mutationTail =
+            new AtomicReference<>(CompletableFuture.completedFuture(null));
 
     public DefaultBlbxAdminService(
             BroadcasterLifecycle lifecycle,
@@ -122,7 +125,12 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     @Override
     public CompletableFuture<AdminOperationResult<BroadcasterStatus>> startBroadcasting() {
-        if (lifecycle.state() == BroadcasterState.RUNNING) {
+        return enqueueMutation(this::startBroadcastingInternal);
+    }
+
+    private CompletableFuture<AdminOperationResult<BroadcasterStatus>> startBroadcastingInternal() {
+        BroadcasterState state = lifecycle.state();
+        if (state == BroadcasterState.RUNNING || state == BroadcasterState.STARTING) {
             return CompletableFuture.completedFuture(
                     AdminOperationResult.failure("command.start.already_running", Map.of(), null)
             );
@@ -153,8 +161,12 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     @Override
     public CompletableFuture<AdminOperationResult<BroadcasterStatus>> stopBroadcasting() {
+        return enqueueMutation(this::stopBroadcastingInternal);
+    }
+
+    private CompletableFuture<AdminOperationResult<BroadcasterStatus>> stopBroadcastingInternal() {
         BroadcasterState currentState = lifecycle.state();
-        if (currentState == BroadcasterState.STOPPED) {
+        if (currentState == BroadcasterState.STOPPED || currentState == BroadcasterState.SHUTDOWN) {
             return CompletableFuture.completedFuture(
                     AdminOperationResult.failure("command.stop.already_stopped", Map.of(), null)
             );
@@ -185,6 +197,10 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     @Override
     public CompletableFuture<AdminOperationResult<AdminDiagnostics>> reloadAll() {
+        return enqueueMutation(this::reloadAllInternal);
+    }
+
+    private CompletableFuture<AdminOperationResult<AdminDiagnostics>> reloadAllInternal() {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 BroadcastConfig reloadedConfig = configStore.reload();
@@ -194,9 +210,6 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
                 throw new CompletionException(exception);
             }
         }, asyncExecutor).thenCompose(reloadedConfig -> {
-            TranslationReloadResult translationResult = translationService.reload();
-            lastTranslationReloadRef.set(translationResult);
-
             BroadcasterState state = lifecycle.state();
             CompletableFuture<Void> reconcileFuture;
             if (reloadedConfig.broadcastEnabled()) {
@@ -204,12 +217,14 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
                         ? lifecycle.reconfigure(reloadedConfig)
                         : lifecycle.start(reloadedConfig);
             } else {
-                reconcileFuture = state == BroadcasterState.RUNNING
+                reconcileFuture = (state == BroadcasterState.RUNNING || state == BroadcasterState.FAILED)
                         ? lifecycle.stop()
                         : CompletableFuture.completedFuture(null);
             }
 
             return reconcileFuture.thenApply(ignored -> {
+                TranslationReloadResult translationResult = translationService.reload();
+                lastTranslationReloadRef.set(translationResult);
                 currentConfigRef.set(reloadedConfig);
                 syncLocaleFromConfig(reloadedConfig);
                 AdminDiagnostics diagnostics = new AdminDiagnostics(
@@ -239,6 +254,10 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     @Override
     public CompletableFuture<AdminOperationResult<BroadcastConfig>> applyConfig(BroadcastConfig candidate) {
+        return enqueueMutation(() -> applyConfigInternal(candidate));
+    }
+
+    private CompletableFuture<AdminOperationResult<BroadcastConfig>> applyConfigInternal(BroadcastConfig candidate) {
         if (candidate == null) {
             return CompletableFuture.completedFuture(
                     AdminOperationResult.failure(
@@ -266,7 +285,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             runtimeUpdate = lifecycle.reconfigure(candidate);
         } else if (candidate.broadcastEnabled() && state != BroadcasterState.RUNNING && state != BroadcasterState.SHUTDOWN) {
             runtimeUpdate = lifecycle.start(candidate);
-        } else if (!candidate.broadcastEnabled() && state == BroadcasterState.RUNNING) {
+        } else if (!candidate.broadcastEnabled() && (state == BroadcasterState.RUNNING || state == BroadcasterState.FAILED)) {
             runtimeUpdate = lifecycle.stop();
         } else {
             runtimeUpdate = CompletableFuture.completedFuture(null);
@@ -295,21 +314,23 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
         Objects.requireNonNull(mutator, "mutator must not be null");
         String safeKey = (settingKey == null || settingKey.isBlank()) ? "config" : settingKey;
 
-        BroadcastConfig candidate;
-        try {
-            BroadcastConfig.Builder builder = currentConfigRef.get().toBuilder();
-            candidate = mutator.apply(builder).build();
-        } catch (ConfigValidationException | IllegalArgumentException exception) {
-            String detail = messageOf(exception);
-            return CompletableFuture.completedFuture(
-                    AdminOperationResult.failure(
-                            "config.invalid_value",
-                            Map.of("key", safeKey, "error", detail),
-                            detail
-                    )
-            );
-        }
-        return applyConfig(candidate);
+        return enqueueMutation(() -> {
+            BroadcastConfig candidate;
+            try {
+                BroadcastConfig.Builder builder = currentConfigRef.get().toBuilder();
+                candidate = mutator.apply(builder).build();
+            } catch (ConfigValidationException | IllegalArgumentException exception) {
+                String detail = messageOf(exception);
+                return CompletableFuture.completedFuture(
+                        AdminOperationResult.failure(
+                                "config.invalid_value",
+                                Map.of("key", safeKey, "error", detail),
+                                detail
+                        )
+                );
+            }
+            return applyConfigInternal(candidate);
+        });
     }
 
     @Override
@@ -360,6 +381,10 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     @Override
     public CompletableFuture<AdminOperationResult<BroadcastConfig>> selectLanguage(String localeTag) {
+        return enqueueMutation(() -> selectLanguageInternal(localeTag));
+    }
+
+    private CompletableFuture<AdminOperationResult<BroadcastConfig>> selectLanguageInternal(String localeTag) {
         Optional<SupportedLocale> parsed = SupportedLocale.parse(localeTag);
         if (parsed.isEmpty()) {
             String display = localeTag == null ? "" : localeTag;
@@ -445,6 +470,26 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             );
             return AdminOperationResult.ok("command.status.title", snapshot);
         });
+    }
+
+    /**
+     * Serializes state-mutating administrative operations without blocking caller threads,
+     * eliminating lost updates between concurrent commands, reloads, and Control Panel actions.
+     */
+    private <T> CompletableFuture<T> enqueueMutation(Supplier<CompletableFuture<T>> operation) {
+        CompletableFuture<Void> gate = new CompletableFuture<>();
+        CompletableFuture<Void> previous = mutationTail.getAndSet(gate);
+        CompletableFuture<T> result = previous.handle((ignored, error) -> null)
+                .thenCompose(ignored -> {
+                    try {
+                        CompletableFuture<T> future = operation.get();
+                        return future != null ? future : CompletableFuture.completedFuture(null);
+                    } catch (Throwable throwable) {
+                        return CompletableFuture.failedFuture(throwable);
+                    }
+                });
+        result.whenComplete((ignored, error) -> gate.complete(null));
+        return result;
     }
 
     private void syncLocaleFromConfig(BroadcastConfig config) {

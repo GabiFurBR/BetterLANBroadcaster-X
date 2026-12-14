@@ -1,12 +1,20 @@
 package com.betterlanbroadcasterx.bukkit;
 
 import com.betterlanbroadcasterx.bukkit.command.BukkitCommandExecutor;
+import com.betterlanbroadcasterx.bukkit.compat.paper.PaperCompatFactory;
 import com.betterlanbroadcasterx.bukkit.gui.BukkitGuiManager;
 import com.betterlanbroadcasterx.bukkit.gui.BukkitGuiSessionManager;
 import com.betterlanbroadcasterx.bukkit.gui.BukkitMenuRenderer;
+import com.betterlanbroadcasterx.bukkit.gui.LegacyBukkitChatListener;
+import com.betterlanbroadcasterx.bukkit.gui.LegacyBukkitMenuRenderer;
+import com.betterlanbroadcasterx.bukkit.platform.BukkitMessageDispatcher;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitMotdPlaceholderResolver;
+import com.betterlanbroadcasterx.bukkit.platform.BukkitRuntimeCapabilities;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitServerStatusProvider;
+import com.betterlanbroadcasterx.bukkit.platform.RuntimeEnvironmentDetector;
+import com.betterlanbroadcasterx.bukkit.platform.ServerRuntimeFlavor;
 import com.betterlanbroadcasterx.bukkit.scheduler.BukkitPlatformScheduler;
+import com.betterlanbroadcasterx.bukkit.scheduler.PlatformSchedulerFactory;
 import com.betterlanbroadcasterx.core.BlbxIdentity;
 import com.betterlanbroadcasterx.core.admin.BlbxAdminService;
 import com.betterlanbroadcasterx.core.admin.DefaultBlbxAdminService;
@@ -29,6 +37,7 @@ import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
 import org.bukkit.Server;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
@@ -39,18 +48,20 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
- * Dependency-injectable lifecycle coordinator for the Bukkit/Spigot adapter.
+ * Dependency-injectable lifecycle coordinator for the unified Bukkit-ecosystem adapter
+ * (Bukkit, CraftBukkit, Spigot, Paper, Purpur, and experimental Folia).
  *
- * <p>Explicitly refuses to run unsafely on Folia (detecting {@code RegionizedServer}) and directs
- * operators to the dedicated Paper/Folia experimental artifact instead.</p>
+ * <p>Selects standard Bukkit APIs on Bukkit/Spigot without loading any Paper/Adventure/Folia classes,
+ * automatically activates isolated Paper Adventure adapters on Paper/Purpur, and activates the
+ * isolated Folia regionized scheduler when running on Folia.</p>
  */
 public final class BukkitPluginRuntime {
 
     public static final String BUKKIT_DEFAULT_CONFIG_RESOURCE = "/bukkit-default-config.yml";
-    private static final String FOLIA_MARKER_CLASS = "io.papermc.paper.threadedregions.RegionizedServer";
     private static final Duration SESSION_PURGE_INTERVAL = Duration.ofMinutes(1);
     private static final long SHUTDOWN_WAIT_SECONDS = 3L;
 
@@ -59,7 +70,8 @@ public final class BukkitPluginRuntime {
     private final Path dataDirectory;
     private final String pluginVersion;
     private final BlbxLogger logger;
-    private final BooleanSupplier foliaDetector;
+    private final RuntimeEnvironmentDetector environmentDetector;
+    private final Supplier<BukkitRuntimeCapabilities> capabilitiesSupplier;
     private final NetworkInterfaceProvider interfaceProvider;
     private final MulticastTransport transport;
     private final Clock clock;
@@ -68,6 +80,8 @@ public final class BukkitPluginRuntime {
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
 
+    private ServerRuntimeFlavor runtimeFlavor;
+    private BukkitRuntimeCapabilities capabilities;
     private BukkitPlatformScheduler scheduler;
     private ConfigStore configStore;
     private YamlTranslationService translationService;
@@ -76,7 +90,10 @@ public final class BukkitPluginRuntime {
     private BlbxAdminService adminService;
     private ControlPanelController controlPanelController;
     private BukkitGuiSessionManager guiSessionManager;
+    private BukkitMenuRenderer menuRenderer;
+    private BukkitMessageDispatcher messageDispatcher;
     private BukkitGuiManager guiManager;
+    private Listener chatListener;
     private BlbxCommandRouter commandRouter;
     private ScheduledTaskHandle sessionPurgeTask;
 
@@ -93,7 +110,8 @@ public final class BukkitPluginRuntime {
                 dataDirectory,
                 pluginVersion,
                 logger,
-                BukkitPluginRuntime::isFoliaPresent,
+                new RuntimeEnvironmentDetector(),
+                BukkitRuntimeCapabilities::detect,
                 new JvmNetworkInterfaceProvider(logger),
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
@@ -107,7 +125,8 @@ public final class BukkitPluginRuntime {
             Path dataDirectory,
             String pluginVersion,
             BlbxLogger logger,
-            BooleanSupplier foliaDetector,
+            RuntimeEnvironmentDetector environmentDetector,
+            Supplier<BukkitRuntimeCapabilities> capabilitiesSupplier,
             NetworkInterfaceProvider interfaceProvider,
             MulticastTransport transport,
             Clock clock,
@@ -118,24 +137,25 @@ public final class BukkitPluginRuntime {
         this.dataDirectory = Objects.requireNonNull(dataDirectory, "dataDirectory must not be null");
         this.pluginVersion = Objects.requireNonNull(pluginVersion, "pluginVersion must not be null");
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
-        this.foliaDetector = Objects.requireNonNull(foliaDetector, "foliaDetector must not be null");
+        this.environmentDetector = Objects.requireNonNull(environmentDetector, "environmentDetector must not be null");
+        this.capabilitiesSupplier = Objects.requireNonNull(capabilitiesSupplier, "capabilitiesSupplier must not be null");
         this.interfaceProvider = Objects.requireNonNull(interfaceProvider, "interfaceProvider must not be null");
         this.transport = Objects.requireNonNull(transport, "transport must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
     }
 
+    /**
+     * Initializes every subsystem cleanly and rolls back all created resources if any step fails.
+     */
     public void startup() throws IOException {
         shutdownExecuted.set(false);
         try {
-            if (foliaDetector.getAsBoolean()) {
-                throw new IllegalStateException(
-                        "The Bukkit/Spigot JAR does not support Folia. Use the dedicated Folia experimental artifact instead."
-                );
-            }
-
             Files.createDirectories(dataDirectory);
-            scheduler = new BukkitPlatformScheduler(plugin, server, logger);
+
+            runtimeFlavor = environmentDetector.detect();
+            capabilities = Objects.requireNonNull(capabilitiesSupplier.get(), "capabilities must not be null");
+            scheduler = PlatformSchedulerFactory.create(runtimeFlavor, plugin, server, logger);
 
             configStore = customConfigStore != null
                     ? customConfigStore
@@ -155,7 +175,10 @@ public final class BukkitPluginRuntime {
             }
 
             statusProvider = new BukkitServerStatusProvider(server);
-            BukkitMotdPlaceholderResolver motdResolver = new BukkitMotdPlaceholderResolver();
+            UnaryOperator<String> miniMessageBridge = capabilities.adventureMiniMessage()
+                    ? PaperCompatFactory.createMiniMessageBridge()
+                    : null;
+            BukkitMotdPlaceholderResolver motdResolver = new BukkitMotdPlaceholderResolver(miniMessageBridge, logger);
             NetworkInterfaceSelector interfaceSelector = new NetworkInterfaceSelector();
 
             engine = new LanBroadcastEngine(
@@ -193,34 +216,39 @@ public final class BukkitPluginRuntime {
                     BukkitGuiSessionManager.DEFAULT_SESSION_TIMEOUT,
                     BukkitGuiSessionManager.DEFAULT_TEXT_INPUT_TIMEOUT
             );
+
+            messageDispatcher = capabilities.paperAdventureMessaging()
+                    ? PaperCompatFactory.createAdventureMessageDispatcher()
+                    : BukkitMessageDispatcher.legacy();
+
+            menuRenderer = capabilities.paperAdventureInventory()
+                    ? PaperCompatFactory.createAdventureMenuRenderer(server, runtimeFlavor)
+                    : new LegacyBukkitMenuRenderer(server, runtimeFlavor);
+
             guiManager = new BukkitGuiManager(
                     controlPanelController,
-                    new BukkitMenuRenderer(server),
+                    menuRenderer,
                     guiSessionManager,
                     scheduler,
+                    messageDispatcher,
                     translationService,
                     logger
             );
+
+            chatListener = capabilities.paperAsyncChat()
+                    ? PaperCompatFactory.createAsyncChatListener(guiManager)
+                    : new LegacyBukkitChatListener(guiManager);
+
             commandRouter = new BlbxCommandRouter(
                     adminService,
                     translationService,
                     controlPanelController,
                     guiManager,
-                    "Bukkit/Spigot"
+                    runtimeFlavor.displayName()
             );
 
-            server.getPluginManager().registerEvents(statusProvider, plugin);
-            server.getPluginManager().registerEvents(guiManager, plugin);
-
-            PluginCommand command = server.getPluginCommand(BlbxIdentity.PRIMARY_COMMAND);
-            if (command == null) {
-                throw new IllegalStateException(
-                        "Primary command '/" + BlbxIdentity.PRIMARY_COMMAND + "' is missing from plugin.yml."
-                );
-            }
-            BukkitCommandExecutor executor = new BukkitCommandExecutor(commandRouter, scheduler, logger);
-            command.setExecutor(executor);
-            command.setTabCompleter(executor);
+            registerListeners();
+            registerCommands();
 
             sessionPurgeTask = scheduler.scheduleAtFixedRate(
                     guiSessionManager::purgeExpired,
@@ -229,20 +257,17 @@ public final class BukkitPluginRuntime {
             );
 
             operational.set(true);
-            String serverVer = (server.getVersion() != null && !server.getVersion().isBlank())
-                    ? server.getVersion()
-                    : server.getName();
             TerminalBannerRenderer.emit(
                     logger,
                     new TerminalBannerRenderer().renderStartup(TerminalBannerRenderer.StartupBannerInfo.of(
                             pluginVersion,
-                            "Bukkit/Spigot",
-                            serverVer,
+                            runtimeFlavor.displayName(),
+                            safeServerVersion(),
                             adminService.activeLocale(),
                             translationResult.hasErrors(),
                             loadedConfig.broadcastEnabled(),
                             statusProvider.detectedServerPort(),
-                            null
+                            runtimeFlavor.isFolia() ? "Experimental (initial homologation on 1.21.11)" : null
                     )),
                     false
             );
@@ -250,36 +275,55 @@ public final class BukkitPluginRuntime {
             if (loadedConfig.broadcastEnabled()) {
                 engine.start(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
-                        logger.error("Automatic LAN multicast broadcast failed to start on Bukkit/Spigot.", error);
+                        logger.error("Automatic LAN multicast broadcast failed to start.", error);
                     }
                 });
             }
         } catch (IOException | RuntimeException exception) {
             rollbackResources();
+            String platformName = runtimeFlavor != null ? runtimeFlavor.displayName() : "Bukkit";
             TerminalBannerRenderer.emit(
                     logger,
-                    new TerminalBannerRenderer().renderStartupFailure(pluginVersion, "Bukkit/Spigot", exception.getMessage()),
+                    new TerminalBannerRenderer().renderStartupFailure(pluginVersion, platformName, exception.getMessage()),
                     true
             );
-            logger.error("BetterLANBroadcasterX (Bukkit/Spigot) initialization stack trace:", exception);
+            logger.error("BetterLANBroadcasterX initialization stack trace:", exception);
             throw exception;
         }
     }
 
+    /**
+     * Idempotently stops broadcasting, cancels tasks, closes sockets, clears GUI sessions,
+     * and shuts down the scheduler.
+     */
     public void shutdown() {
         if (!shutdownExecuted.compareAndSet(false, true)) {
             return;
         }
+        String platformName = runtimeFlavor != null ? runtimeFlavor.displayName() : "Bukkit";
         rollbackResources();
         TerminalBannerRenderer.emit(
                 logger,
-                new TerminalBannerRenderer().renderShutdown(pluginVersion, "Bukkit/Spigot"),
+                new TerminalBannerRenderer().renderShutdown(pluginVersion, platformName),
                 false
         );
     }
 
+    private String safeServerVersion() {
+        String version = server.getVersion();
+        return (version == null || version.isBlank()) ? server.getName() : version;
+    }
+
     public boolean isOperational() {
         return operational.get();
+    }
+
+    public ServerRuntimeFlavor runtimeFlavor() {
+        return runtimeFlavor;
+    }
+
+    public BukkitRuntimeCapabilities capabilities() {
+        return capabilities;
     }
 
     public BukkitPlatformScheduler scheduler() {
@@ -298,6 +342,40 @@ public final class BukkitPluginRuntime {
         return guiManager;
     }
 
+    public BukkitGuiSessionManager guiSessionManager() {
+        return guiSessionManager;
+    }
+
+    public BukkitMenuRenderer menuRenderer() {
+        return menuRenderer;
+    }
+
+    public Listener chatListener() {
+        return chatListener;
+    }
+
+    public LanBroadcastEngine engine() {
+        return engine;
+    }
+
+    private void registerListeners() {
+        server.getPluginManager().registerEvents(statusProvider, plugin);
+        server.getPluginManager().registerEvents(guiManager, plugin);
+        server.getPluginManager().registerEvents(chatListener, plugin);
+    }
+
+    private void registerCommands() {
+        PluginCommand command = server.getPluginCommand(BlbxIdentity.PRIMARY_COMMAND);
+        if (command == null) {
+            throw new IllegalStateException(
+                    "Primary command '/" + BlbxIdentity.PRIMARY_COMMAND + "' is missing from plugin.yml."
+            );
+        }
+        BukkitCommandExecutor executor = new BukkitCommandExecutor(commandRouter, scheduler, messageDispatcher, logger);
+        command.setExecutor(executor);
+        command.setTabCompleter(executor);
+    }
+
     private void rollbackResources() {
         operational.set(false);
 
@@ -305,7 +383,7 @@ public final class BukkitPluginRuntime {
             try {
                 sessionPurgeTask.cancel();
             } catch (RuntimeException exception) {
-                logger.warn("Error cancelling Bukkit session purge task.", exception);
+                logger.warn("Error cancelling GUI session purge task.", exception);
             } finally {
                 sessionPurgeTask = null;
             }
@@ -315,7 +393,7 @@ public final class BukkitPluginRuntime {
             try {
                 guiManager.closeAllSessions();
             } catch (RuntimeException exception) {
-                logger.warn("Error clearing Bukkit GUI sessions.", exception);
+                logger.warn("Error clearing active GUI sessions.", exception);
             }
         }
 
@@ -338,7 +416,7 @@ public final class BukkitPluginRuntime {
             try {
                 transport.close();
             } catch (IOException | RuntimeException exception) {
-                logger.warn("Error closing multicast transport during Bukkit cleanup.", exception);
+                logger.warn("Error closing multicast transport during cleanup.", exception);
             }
         }
 
@@ -346,19 +424,10 @@ public final class BukkitPluginRuntime {
             try {
                 scheduler.close();
             } catch (RuntimeException exception) {
-                logger.warn("Error closing Bukkit scheduler during cleanup.", exception);
+                logger.warn("Error closing platform scheduler during cleanup.", exception);
             } finally {
                 scheduler = null;
             }
-        }
-    }
-
-    private static boolean isFoliaPresent() {
-        try {
-            Class.forName(FOLIA_MARKER_CLASS, false, BukkitPluginRuntime.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException | LinkageError ignored) {
-            return false;
         }
     }
 }

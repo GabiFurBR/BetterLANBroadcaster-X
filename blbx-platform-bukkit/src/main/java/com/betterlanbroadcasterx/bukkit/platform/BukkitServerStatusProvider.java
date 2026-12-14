@@ -13,10 +13,10 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Thread-safe, lock-free {@link ServerStatusProvider} for Bukkit and Spigot.
+ * Thread-safe, lock-free {@link ServerStatusProvider} for Bukkit, Spigot, Paper, Purpur, and Folia.
  *
- * <p>Tracks player count atomically via join/quit events so the background UDP broadcast thread
- * never calls Bukkit APIs off the server main thread.</p>
+ * <p>Tracks online player count atomically via join/quit events and caches server port/max capacity
+ * so the background UDP broadcast thread never calls Bukkit APIs off the server/region thread.</p>
  */
 public final class BukkitServerStatusProvider implements ServerStatusProvider, Listener {
 
@@ -35,6 +35,16 @@ public final class BukkitServerStatusProvider implements ServerStatusProvider, L
         this.onlinePlayers = new AtomicInteger(Math.max(0, initialOnline));
         this.maxPlayers = Math.max(0, maxPlayers);
         this.serverPort = serverPort;
+    }
+
+    /**
+     * Refreshes cached snapshot values from the server (invoke only on a safe server/global thread).
+     */
+    public void refreshFromServer(Server server) {
+        Objects.requireNonNull(server, "server must not be null");
+        this.onlinePlayers.set(Math.max(0, server.getOnlinePlayers().size()));
+        this.maxPlayers = Math.max(0, server.getMaxPlayers());
+        this.serverPort = server.getPort();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
