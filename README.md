@@ -7,14 +7,15 @@
 <h3 align="center">One broadcaster. Every platform.</h3>
 
 <p align="center">
-  <strong>Uma solução independente e multiplataforma para descoberta automática de servidores Minecraft na rede local.</strong>
+  <strong>Uma solução independente e multiplataforma da NeoLabs para descoberta automática de servidores Minecraft na rede local.</strong>
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-2.1.0-0EA5E9?style=flat-square" alt="Version 2.1.0" />
   <img src="https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17+" />
   <img src="https://img.shields.io/badge/Gradle-9.9.4-02303A?style=flat-square&logo=gradle&logoColor=white" alt="Gradle 9.9.4" />
-  <img src="https://img.shields.io/badge/Platforms-10-8B5CF6?style=flat-square" alt="10 platforms" />
-  <img src="https://img.shields.io/badge/Modules-6-6366F1?style=flat-square" alt="6 modules" />
+  <img src="https://img.shields.io/badge/Artifacts-4%20Platforms-8B5CF6?style=flat-square" alt="4 Platform Artifacts" />
+  <img src="https://img.shields.io/badge/Modules-5-6366F1?style=flat-square" alt="5 modules" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
 </p>
 
@@ -26,23 +27,38 @@
 
 Utilizando UDP Multicast IPv4, o BLBX permite que clientes Minecraft compatíveis na mesma rede local encontrem automaticamente um servidor na tela de **Multiplayer**, sem precisar inserir manualmente seu endereço IP ou sua porta.
 
-O projeto foi desenvolvido com uma arquitetura modular: toda a lógica compartilhada de protocolo, rede, persistência e administração fica centralizada no `blbx-core`, enquanto adaptadores específicos integram o sistema às diferentes plataformas Minecraft.
+Na versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-Bukkit-2.1.0.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
 
 ### Principais características
 
-- **Multiplataforma:** suporte a Paper, Purpur, Folia, Spigot, Bukkit, Velocity, BungeeCord, Waterfall e Sponge.
-- **Protocolo nativo:** compatibilidade de comunicação com o mecanismo de descoberta LAN do Minecraft.
-- **Arquitetura modular:** núcleo compartilhado e adaptadores independentes por plataforma.
-- **Painel administrativo:** interface gráfica em plataformas compatíveis e painel interativo por chat nas demais.
-- **Multicast NIO:** transporte de rede implementado com Java NIO.
-- **Internacionalização:** 18 idiomas integrados, com suporte a arquivos de tradução.
-- **Configuração centralizada:** gerenciamento de parâmetros de transmissão e preferências administrativas.
+- **Artefato unificado para o ecossistema Bukkit:** um único JAR atende Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia (experimental), com detecção automática de ambiente e isolamento de bytecode verificado em build.
+- **Suporte dedicado a proxies e Sponge:** artefatos independentes para Velocity, BungeeCord/Waterfall e SpongeAPI 10.
+- **Protocolo nativo:** 100% compatível com o mecanismo de descoberta LAN do Minecraft (`224.0.2.60:4445`).
+- **Arquitetura modular:** núcleo compartilhado (`blbx-core`) sem nenhuma dependência de APIs Minecraft.
+- **Painel administrativo:** GUI real de 54 slots no ecossistema Bukkit (com renderização Adventure RGB automática no Paper/Purpur/Folia e legado no Spigot/Bukkit) e painel interativo por chat nos proxies e Sponge.
+- **Multicast NIO confiável:** transporte em Java NIO (`DatagramChannel`) com seleção/exclusão de interfaces, recuperação throttled, cleanup determinístico e zero bloqueio de threads do servidor.
+- **Internacionalização:** 18 idiomas integrados com overrides YAML externos e recarga segura sem interromper broadcasts.
+
+---
+
+## Qual JAR baixar?
+
+Escolha o arquivo correspondente ao ecossistema do seu servidor ou proxy:
+
+| Seu servidor / proxy | Artefato para download |
+| :--- | :--- |
+| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` |
+| **Velocity** | `BetterLANBroadcasterX-Velocity-2.1.0.jar` |
+| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` |
+| **Sponge (SpongeAPI 10)** | `BetterLANBroadcasterX-Sponge-2.1.0.jar` |
+
+> **Biblioteca interna (apenas para desenvolvedores):** `blbx-core-2.1.0.jar` já é empacotado automaticamente dentro de cada JAR de plataforma (com `BoostedYAML` relocado em `com.betterlanbroadcasterx.libs.boostedyaml`). Usuários finais **não** devem instalar `blbx-core`.
 
 ---
 
 ## Protocolo de descoberta LAN
 
-Todas as plataformas utilizam a mesma implementação de protocolo, fornecida pelo `blbx-core`. Isso evita divergências entre adaptadores e preserva a compatibilidade de comunicação com clientes Minecraft.
+Todas as plataformas compartilham a mesma implementação de protocolo em `blbx-core`:
 
 | Parâmetro | Valor padrão |
 | :--- | :--- |
@@ -60,250 +76,135 @@ Todas as plataformas utilizam a mesma implementação de protocolo, fornecida pe
 [MOTD]<motd>[/MOTD][AD]<port>[/AD]
 ```
 
-O TTL padrão de `1` restringe o alcance do multicast ao enlace local, conforme o comportamento esperado para descoberta LAN.
+O TTL padrão de `1` restringe o multicast ao enlace local, preservando o comportamento esperado para descoberta em rede local.
 
 ---
 
 ## Arquitetura
 
-O BLBX é organizado em seis módulos Gradle independentes, com responsabilidades bem definidas.
+O BLBX 2.1 é organizado em **5 módulos Gradle** com fronteiras estritas de dependência:
 
-| Módulo | Plataformas | Interface administrativa |
+| Módulo | Plataformas atendidas | Interface administrativa |
 | :--- | :--- | :--- |
-| `blbx-core` | Núcleo compartilhado, Java puro | Modelo abstrato de oito seções e `TextControlPanelSessionManager` |
-| `blbx-platform-paper` | Paper, Purpur e Folia experimental | GUI de 54 slots com Adventure |
-| `blbx-platform-bukkit` | Spigot, Bukkit e CraftBukkit | GUI de 54 slots com Bukkit puro |
-| `blbx-platform-velocity` | Velocity | Painel interativo por chat e fallback numerado |
-| `blbx-platform-bungeecord` | BungeeCord e Waterfall | Painel por chat com `TextComponent` |
-| `blbx-platform-sponge` | SpongeAPI 10 | Painel por chat com Adventure |
+| `blbx-core` | Núcleo compartilhado (Java 17 puro, 0 APIs Minecraft) | Modelo abstrato de 8 seções e `TextControlPanelSessionManager` |
+| `blbx-platform-bukkit` | Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia (experimental) | GUI de 54 slots (Adventure RGB no Paper/Purpur/Folia; Bukkit legado no Spigot/Bukkit) |
+| `blbx-platform-velocity` | Velocity 3.4+ / 4.x | Painel interativo por chat (Adventure) + fallback numerado |
+| `blbx-platform-bungeecord` | BungeeCord e Waterfall (legado) | Painel interativo por chat (`TextComponent`) + fallback numerado |
+| `blbx-platform-sponge` | SpongeAPI 10 | Painel interativo por chat (Adventure) + fallback numerado |
 
-### Princípios arquiteturais
+### Isolamento de compatibilidade no artefato Bukkit unificado
 
-- **Core independente:** o módulo central não depende das APIs de plataformas Minecraft.
-- **Implementação compartilhada:** protocolo, transporte, persistência e lógica administrativa são centralizados.
-- **Adaptadores isolados:** cada plataforma possui sua própria camada de integração.
-- **Compatibilidade controlada:** os artefatos são compilados com bytecode Java 17.
-- **Separação de interfaces:** plataformas com suporte a inventários utilizam GUI; as demais utilizam interfaces textuais.
+- Todas as classes centrais do módulo `blbx-platform-bukkit` utilizam apenas APIs Bukkit padrão (`api-version: '1.18'`).
+- Recursos opcionais de Paper, Adventure e Folia ficam isolados exclusivamente em `com.betterlanbroadcasterx.bukkit.compat.paper` e só são carregados em tempo de execução quando as respectivas classes e métodos existem no servidor.
+- A tarefa Gradle `verifyBukkitArtifact` inspeciona o constant pool de todos os arquivos `.class` fora de `compat/paper` e falha o build caso haja qualquer vazamento de referência a `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
 
-Para entender os componentes e suas responsabilidades em profundidade, consulte [ARCHITECTURE.md](ARCHITECTURE.md).
+Para detalhes completos dos contratos e fluxos internos, consulte [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 
 ---
 
-## Plataformas e compatibilidade
+## Matriz de compatibilidade e status do Folia
 
-O BLBX possui suporte planejado para diferentes gerações de servidores e proxies Minecraft. A tabela abaixo diferencia versões verificadas, homologações iniciais e plataformas ainda aguardando validação manual.
+**Baseline de bytecode:** todos os módulos compilam com `--release 17` (`major version 61`). O Java mínimo em execução depende da versão do próprio servidor Minecraft.
 
-**Baseline de compilação:** todos os módulos utilizam `--release 17`, produzindo bytecode Java 17 (`major version 61`).
+| Plataforma | API / versão de referência | Java mínimo | Artefato | Situação |
+| :--- | :--- | :--- | :--- | :--- |
+| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Homologação inicial |
+| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Build e testes aprovados (homologação manual pendente) |
+| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Build, testes e verificação de bytecode aprovados |
+| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | Build, testes e verificação de bytecode aprovados |
+| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-Bukkit-2.1.0.jar` | **Experimental** (homologação inicial em `1.21.11`) |
+| **Velocity** | `velocity-api:3.4.0`; testado em `4.1.0-SNAPSHOT` | 17 / 21 | `BetterLANBroadcasterX-Velocity-2.1.0.jar` | Homologação inicial |
+| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` | Build e testes aprovados |
+| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-BungeeCord-2.1.0.jar` | Legado (EOL pela PaperMC) |
+| **Sponge** | `spongeapi:10.0.0` | 17 | `BetterLANBroadcasterX-Sponge-2.1.0.jar` | Build e testes aprovados |
 
-O Java mínimo em execução depende da plataforma e da versão do próprio servidor.
+### Status do suporte ao Folia
 
-| Plataforma | API / versão de referência | Java mínimo | Situação |
-| :--- | :--- | :--- | :--- |
-| Paper | API `1.20.4-R0.1-SNAPSHOT`; homologação em `1.21.11` | 17 / 21 | Homologação inicial |
-| Purpur | API Paper `1.20.4+` | 17 / 21 | Homologação manual pendente |
-| Folia | API Paper/Folia `1.20.4+` | 17 / 21 | Experimental |
-| Spigot | `spigot-api:1.18.2-R0.1-SNAPSHOT` | 17 / 21 | Build e testes aprovados |
-| Bukkit / CraftBukkit | API Bukkit `1.18+` | 17 / 21 | Build e testes aprovados |
-| Velocity | `velocity-api:3.4.0` | 17 / 21 | Homologação inicial em `4.1.0-SNAPSHOT` |
-| BungeeCord | `bungeecord-api:1.20-R0.2` | 17 / 21 | Build e testes aprovados |
-| Waterfall | Compatibilidade via BungeeCord API | 17 / 21 | Legado; homologação pendente |
-| Sponge | `spongeapi:10.0.0` | 17 | Build e testes aprovados |
+- O artefato unificado `BetterLANBroadcasterX-Bukkit-2.1.0.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
+- Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado em tempo de execução, o BLBX ativa automaticamente `FoliaRegionScheduler`:
+  - **Nunca** invoca `Server.getScheduler()` (`BukkitScheduler`), falhando explicitamente caso os schedulers regionais estejam indisponíveis.
+  - Operações de jogador, mensagens e abertura/fechamento de inventário são encaminhadas via `EntityScheduler` (`player.getScheduler()`).
+  - Operações globais usam `GlobalRegionScheduler`, e todo I/O de rede UDP e persistência YAML roda em worker daemon dedicado fora das threads de região.
+  - Entrada de chat para edição de MOTD via `AsyncChatEvent` nunca acessa estado do jogador off-thread, despachando validação e permissões ao `EntityScheduler`.
+- **Limitação explícita:** embora o BLBX tenha passado por homologação inicial em **Folia 1.21.11** (inicialização, comandos e captura multicast via Wireshark), testes de carga multi-região prolongados da GUI em produção ainda não foram executados; portanto, o suporte ao Folia permanece classificado como **Experimental**.
 
-### Artefatos por plataforma
+### Limitações conhecidas
 
-| Plataforma | Arquivo |
-| :--- | :--- |
-| Paper / Purpur | `BetterLANBroadcasterX-Paper-2.0.0.jar` |
-| Folia | `BetterLANBroadcasterX-Paper-Folia-Experimental-2.0.0.jar` |
-| Spigot / Bukkit | `BetterLANBroadcasterX-Bukkit-Spigot-2.0.0.jar` |
-| Velocity | `BetterLANBroadcasterX-Velocity-2.0.0.jar` |
-| BungeeCord / Waterfall | `BetterLANBroadcasterX-BungeeCord-2.0.0.jar` |
-| Sponge | `BetterLANBroadcasterX-Sponge-2.0.0.jar` |
-| Core | `blbx-core-2.0.0.jar` |
-
-> **Atenção:** Folia é distribuído separadamente como experimental e não possui certificação de produção. Build e testes automatizados aprovados não significam, por si só, homologação manual em todas as versões.
-
-As versões legadas que exigem Java 8/11 e SpongeAPI 11–17 não fazem parte da compatibilidade prometida por este conjunto de artefatos.
-
-Para detalhes sobre as decisões de compatibilidade e a estratégia de versões Java, consulte [MULTIPLATFORM_EXPANSION_REPORT.md](MULTIPLATFORM_EXPANSION_REPORT.md).
+- Servidores legados que exigem **Java 8 ou Java 11** (ex.: 1.8–1.16) e gerações **SpongeAPI 11–17** não são suportados por este conjunto de artefatos Java 17.
+- A integração com **PlaceholderAPI** e telemetria **bStats** permanecem reservadas para versões futuras (apenas os placeholders nativos `{online}` e `{max}` estão ativos).
+- Em proxies (Velocity, BungeeCord/Waterfall) e Sponge, o painel administrativo opera via interface interativa/numerada em chat, não via inventário gráfico.
 
 ---
 
-## Instalação
+## Instalação e uso
 
-1. Identifique a plataforma utilizada pelo seu servidor ou proxy.
-2. Escolha o JAR correspondente na tabela de artefatos.
-3. Coloque o arquivo no diretório de plugins da plataforma.
-4. Inicie o servidor ou proxy.
-5. Configure a transmissão conforme necessário.
+1. Baixe o JAR correspondente ao seu servidor ou proxy na seção **Qual JAR baixar?**.
+2. Coloque o arquivo na pasta de plugins da plataforma (`plugins/` ou `mods/` no Sponge).
+3. Inicie o servidor ou proxy. Os arquivos `config.yml` e `lang/*.yml` serão gerados automaticamente (idioma padrão: `pt-BR`).
+4. Habilite a transmissão definindo `broadcast-enabled: true` no `config.yml` ou executando `/blb start`.
 
-O BLBX gera automaticamente seus arquivos de configuração e idiomas no diretório de dados da plataforma.
+### Comandos e permissões
 
-### Configuração inicial
-
-Em instalações novas, o idioma padrão é `pt-BR`.
-
-A transmissão pode ser habilitada de duas maneiras:
-
-- Configurando `broadcast-enabled: true` no `config.yml`.
-- Executando `/blb start` com a permissão administrativa necessária.
-
-**Permissão administrativa:**
-
-```text
-betterlanbroadcasterx.admin
-```
-
-**Comandos:**
+- **Permissão administrativa:** `betterlanbroadcasterx.admin` (padrão: `op` no Bukkit)
+- **Aliases:** `/blb`, `/blbx`, `/betterlanbroadcaster`
 
 | Comando | Descrição |
 | :--- | :--- |
-| `/blb` | Comando principal |
-| `/blb start` | Inicia a transmissão |
-| `/blb menu` | Abre o painel administrativo |
-| `/blbx` | Alias |
-| `/betterlanbroadcaster` | Alias |
-
-Os comandos disponíveis podem variar conforme a plataforma e os recursos de interface suportados.
+| `/blb` ou `/blb help` | Exibe a ajuda organizada por grupos |
+| `/blb menu` | Abre o Painel de Controle (GUI 54 slots no Bukkit; chat interativo nos proxies/Sponge) |
+| `/blb start` | Inicia o broadcast LAN e persiste `broadcast-enabled: true` |
+| `/blb stop` | Encerra o broadcast LAN, libera sockets e persiste `broadcast-enabled: false` |
+| `/blb status` | Mostra estado, porta anunciada, multicast, TTL, interfaces ativas e estatísticas |
+| `/blb interfaces` | Lista interfaces IPv4 elegíveis, selecionadas, excluídas e eventuais erros |
+| `/blb reload` | Recarrega e valida `config.yml` e traduções sem corromper arquivos inválidos |
+| `/blb info` | Exibe versão, protocolo, plataforma e idioma ativo |
 
 ---
 
-## Compilação e desenvolvimento
-
-O projeto utiliza Gradle e Java, com um núcleo compartilhado e módulos específicos por plataforma.
+## Compilação e testes (Desenvolvedores)
 
 ### Requisitos
 
-- JDK 17 ou superior.
-- Gradle Wrapper 9.9.4, incluído no repositório.
-- Git para obter o código-fonte.
+- JDK 17 ou superior (validado em Java 17, 21 e Oracle JDK 25 com `--release 17`).
+- Gradle Wrapper `9.9.4` incluso no repositório.
 
-A compilação foi validada com Oracle JDK 25, gerando bytecode compatível com Java 17 através de `--release 17`.
+### Executar build completo e verificações
 
-### Compilar e executar os testes
-
-**Windows — PowerShell / CMD**
+**Windows (PowerShell / CMD):**
 
 ```powershell
 .\gradlew.bat clean test build --warning-mode=all --no-daemon --no-build-cache
 ```
 
-**Linux / macOS**
+**Linux / macOS:**
 
 ```bash
 ./gradlew clean test build --warning-mode=all --no-daemon --no-build-cache
 ```
 
-### Artefatos gerados
-
-Os arquivos JAR são gerados nos diretórios:
-
-```text
-<module>/build/libs/
-```
-
-Durante a tarefa `check`, o projeto executa verificações automatizadas dos artefatos:
-
-- `verifyPaperArtifacts`
-- `verifyBukkitArtifact`
+Os artefatos finais são gerados em `<module>/build/libs/` e validados automaticamente durante `check` pelas tarefas:
+- `verifyBukkitArtifact` (inclui validação de isolamento de bytecode para Bukkit/Spigot)
 - `verifyVelocityArtifact`
 - `verifyBungeeArtifact`
 - `verifySpongeArtifact`
 
 ---
 
-## Estrutura do projeto
+## Documentação e histórico técnico
 
-```text
-BetterLANBroadcasterX/
-│
-├── blbx-core/
-│   └── src/
-│
-├── blbx-platform-paper/
-│   └── src/
-│
-├── blbx-platform-bukkit/
-│   └── src/
-│
-├── blbx-platform-velocity/
-│   └── src/
-│
-├── blbx-platform-bungeecord/
-│   └── src/
-│
-├── blbx-platform-sponge/
-│   └── src/
-│
-├── gradle/
-├── assets/
-│
-├── ARCHITECTURE.md
-├── AUDIT_REPORT.md
-├── MULTIPLATFORM_EXPANSION_REPORT.md
-│
-├── PHASE1_REPORT.md
-├── PHASE2A_REPORT.md
-├── PHASE2B_REPORT.md
-├── PHASE3A_REPORT.md
-├── PHASE3B_REPORT.md
-│
-├── build.gradle.kts
-├── settings.gradle.kts
-├── gradle.properties
-│
-├── gradlew
-└── gradlew.bat
-```
+Consulte o índice completo em [docs/README.md](docs/README.md):
 
----
-
-## Documentação e histórico de desenvolvimento
-
-O desenvolvimento do BLBX foi dividido em fases para facilitar auditorias, implementação e validação dos diferentes componentes.
-
-| Fase | Escopo | Documentação |
-| :--- | :--- | :--- |
-| 0 | Auditoria e avaliação técnica | [AUDIT_REPORT.md](AUDIT_REPORT.md) |
-| 1 | Fundação, Gradle e Core | [PHASE1_REPORT.md](PHASE1_REPORT.md) |
-| 2A | Motor Multicast NIO e persistência YAML | [PHASE2A_REPORT.md](PHASE2A_REPORT.md) |
-| 2B | Administração, 18 idiomas, comandos e painel abstrato | [PHASE2B_REPORT.md](PHASE2B_REPORT.md) |
-| 3A | Paper/Purpur, GUI, Folia experimental e correções | [PHASE3A_REPORT.md](PHASE3A_REPORT.md) |
-| 3B | Adaptador Velocity | [PHASE3B_REPORT.md](PHASE3B_REPORT.md) |
-| 3C–3F e 4 | Bukkit, BungeeCord, Sponge e expansão multiplataforma | [MULTIPLATFORM_EXPANSION_REPORT.md](MULTIPLATFORM_EXPANSION_REPORT.md) |
-
-Os relatórios representam o histórico técnico de cada etapa. Para informações sobre a arquitetura e o estado atual do projeto, consulte as seções correspondentes deste README e os documentos técnicos específicos.
-
----
-
-## Identidade do projeto
-
-| Propriedade | Valor |
-| :--- | :--- |
-| Nome | BetterLANBroadcasterX |
-| Abreviação | `BLBX` |
-| Group ID | `com.betterlanbroadcasterx` |
-| Pacote raiz | `com.betterlanbroadcasterx` |
-| Comando principal | `/blb` |
-| Permissão administrativa | `betterlanbroadcasterx.admin` |
-| Idiomas integrados | 18 |
-| Idioma padrão | `pt-BR` |
-| Idioma de fallback | `en-US` |
-| Licença | GNU General Public License v3.0 |
+- [Arquitetura técnica (ARCHITECTURE.md)](docs/architecture/ARCHITECTURE.md)
+- [Auditoria inicial (AUDIT_REPORT.md)](docs/audits/AUDIT_REPORT.md)
+- [Relatórios históricos das fases 1 a 4](docs/development/PHASE1_REPORT.md) e [Expansão Multiplataforma](docs/releases/MULTIPLATFORM_EXPANSION_REPORT.md)
 
 ---
 
 ## Licença e créditos
 
-O BetterLANBroadcasterX é distribuído sob os termos da **GNU General Public License v3.0 (GPLv3)**.
+O BetterLANBroadcasterX é distribuído sob a **GNU General Public License v3.0 (GPLv3)** — consulte [LICENSE](LICENSE).
 
-Consulte o arquivo [LICENSE](LICENSE) para acessar o texto completo da licença.
-
-O projeto é uma iniciativa independente inspirada no trabalho original de **myxxr**, criador do *BetterLANBroadcaster*, e na adaptação para Velocity desenvolvida por **GabiFurBR**, *BetterLANBroadcaster-Velocity*.
-
-Todos os créditos aos respectivos autores e projetos de referência são reconhecidos.
-
----
+Projeto independente desenvolvido pela **NeoLabs**, inspirado no trabalho original de **myxxr** (*BetterLANBroadcaster*) e na adaptação Velocity de **GabiFurBR** (*BetterLANBroadcaster-Velocity*).
 
 <p align="center">
   <strong>BetterLANBroadcasterX</strong><br />
