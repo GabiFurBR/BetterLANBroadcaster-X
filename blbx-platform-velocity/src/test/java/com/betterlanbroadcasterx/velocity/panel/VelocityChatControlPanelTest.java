@@ -15,6 +15,7 @@ import com.betterlanbroadcasterx.core.menu.MenuActionType;
 import com.betterlanbroadcasterx.core.menu.MenuEntry;
 import com.betterlanbroadcasterx.core.menu.MenuSection;
 import com.betterlanbroadcasterx.core.menu.MenuView;
+import com.betterlanbroadcasterx.core.menu.TextControlPanelSessionManager;
 import com.betterlanbroadcasterx.core.network.BroadcasterStatus;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
@@ -55,7 +56,7 @@ class VelocityChatControlPanelTest {
     private YamlTranslationService translations;
     private BlbxAdminService adminService;
     private ControlPanelController controller;
-    private VelocityPanelSessionManager sessionManager;
+    private TextControlPanelSessionManager sessionManager;
     private VelocityChatControlPanel chatPanel;
 
     @BeforeEach
@@ -138,14 +139,14 @@ class VelocityChatControlPanelTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 BroadcastConfig.defaults().toBuilder().language("pt-BR").build(),
-                "2.0.0"
+                "2.1.0"
         );
 
         ProxyServer proxy = mock(ProxyServer.class);
         when(proxy.getVersion()).thenReturn(new ProxyVersion("Velocity", "PaperMC", "3.4.0"));
 
         controller = new ControlPanelController(adminService, translations);
-        sessionManager = new VelocityPanelSessionManager(clock, Duration.ofMinutes(5), Duration.ofSeconds(30));
+        sessionManager = new TextControlPanelSessionManager(clock, Duration.ofMinutes(5), Duration.ofSeconds(30));
         chatPanel = new VelocityChatControlPanel(proxy, controller, sessionManager, translations, BlbxLogger.noop());
     }
 
@@ -176,7 +177,7 @@ class VelocityChatControlPanelTest {
         );
 
         for (MenuSection target : sections) {
-            VelocityPanelSessionManager.ActivePanelSession active =
+            TextControlPanelSessionManager.ActivePanelSession active =
                     sessionManager.getActiveSession(player.getUniqueId()).orElseThrow();
             assertEquals(MenuSection.MAIN_DASHBOARD, active.currentView().section());
 
@@ -239,7 +240,7 @@ class VelocityChatControlPanelTest {
     void networkCriticalEditRequiresConfirmationSupportsCancellationAndSavesAfterConfirm() {
         Player player = mockPlayer(UUID.randomUUID(), "ProxyAdmin", true);
         openPanelFor(player);
-        VelocityPanelSessionManager.ActivePanelSession active =
+        TextControlPanelSessionManager.ActivePanelSession active =
                 sessionManager.getActiveSession(player.getUniqueId()).orElseThrow();
 
         int netIdx = findIndex(active, MenuActionType.NAVIGATE, MenuSection.NETWORK_SETTINGS);
@@ -274,7 +275,7 @@ class VelocityChatControlPanelTest {
     void motdEditingValidatesRejectsInvalidAllowsCancelAndAppliesValidAndLanguageSwitchWorks() {
         Player player = mockPlayer(UUID.randomUUID(), "ProxyAdmin", true);
         openPanelFor(player);
-        VelocityPanelSessionManager.ActivePanelSession active =
+        TextControlPanelSessionManager.ActivePanelSession active =
                 sessionManager.getActiveSession(player.getUniqueId()).orElseThrow();
 
         // Navigate to MOTD_SETTINGS
@@ -322,7 +323,7 @@ class VelocityChatControlPanelTest {
     }
 
     private static int findIndex(
-            VelocityPanelSessionManager.ActivePanelSession active,
+            TextControlPanelSessionManager.ActivePanelSession active,
             MenuActionType actionType,
             MenuSection targetSection
     ) {

@@ -11,6 +11,7 @@ import com.betterlanbroadcasterx.core.menu.MenuEntry;
 import com.betterlanbroadcasterx.core.menu.MenuInteractionResult;
 import com.betterlanbroadcasterx.core.menu.MenuSection;
 import com.betterlanbroadcasterx.core.menu.MenuView;
+import com.betterlanbroadcasterx.core.menu.TextControlPanelSessionManager;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.core.platform.PermissionSubject;
 import com.betterlanbroadcasterx.core.ui.BlbxPalette;
@@ -53,14 +54,14 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
 
     private final ProxyServer proxyServer;
     private final ControlPanelController controller;
-    private final VelocityPanelSessionManager sessionManager;
+    private final TextControlPanelSessionManager sessionManager;
     private final TranslationService translationService;
     private final BlbxLogger logger;
 
     public VelocityChatControlPanel(
             ProxyServer proxyServer,
             ControlPanelController controller,
-            VelocityPanelSessionManager sessionManager,
+            TextControlPanelSessionManager sessionManager,
             TranslationService translationService,
             BlbxLogger logger
     ) {
@@ -81,7 +82,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
             sendStyledFeedback(player, BlbxPalette.STATUS_ERROR, "✖", translationService.translate("command.permission_denied"));
             return;
         }
-        VelocityPanelSessionManager.ActivePanelSession active = sessionManager.openNewSession(
+        TextControlPanelSessionManager.ActivePanelSession active = sessionManager.openNewSession(
                 player.getUniqueId(),
                 session,
                 initialView,
@@ -104,7 +105,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
             return;
         }
 
-        Optional<VelocityPanelSessionManager.ActivePanelSession> sessionOpt =
+        Optional<TextControlPanelSessionManager.ActivePanelSession> sessionOpt =
                 sessionManager.getActiveSession(player.getUniqueId());
         if (sessionOpt.isEmpty()) {
             sendStyledFeedback(player, BlbxPalette.STATUS_WARNING, "▲",
@@ -112,7 +113,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
             return;
         }
 
-        VelocityPanelSessionManager.ActivePanelSession active = sessionOpt.get();
+        TextControlPanelSessionManager.ActivePanelSession active = sessionOpt.get();
         active.updateCommandLabel(alias);
 
         if (panelArgs == null || panelArgs.length == 0) {
@@ -152,13 +153,13 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
         if (!player.hasPermission(BlbxIdentity.ADMIN_PERMISSION)) {
             return List.of();
         }
-        Optional<VelocityPanelSessionManager.ActivePanelSession> sessionOpt =
+        Optional<TextControlPanelSessionManager.ActivePanelSession> sessionOpt =
                 sessionManager.getActiveSession(player.getUniqueId());
         if (sessionOpt.isEmpty() || panelArgs.length != 1) {
             return List.of();
         }
 
-        VelocityPanelSessionManager.ActivePanelSession active = sessionOpt.get();
+        TextControlPanelSessionManager.ActivePanelSession active = sessionOpt.get();
         String prefix = panelArgs[0].toLowerCase(Locale.ROOT);
         List<String> candidates = new ArrayList<>();
         for (Map.Entry<Integer, MenuEntry> entry : active.indexedEntries().entrySet()) {
@@ -198,7 +199,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
 
     private void handleMotdCommand(
             Player player,
-            VelocityPanelSessionManager.ActivePanelSession active,
+            TextControlPanelSessionManager.ActivePanelSession active,
             String alias,
             String[] panelArgs
     ) {
@@ -216,7 +217,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
 
     private void handleIndexedSelection(
             Player player,
-            VelocityPanelSessionManager.ActivePanelSession active,
+            TextControlPanelSessionManager.ActivePanelSession active,
             String alias,
             String token
     ) {
@@ -240,7 +241,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
         invokeSlotAction(player, active, entry.slot());
     }
 
-    private void invokeSlotAction(Player player, VelocityPanelSessionManager.ActivePanelSession active, int slot) {
+    private void invokeSlotAction(Player player, TextControlPanelSessionManager.ActivePanelSession active, int slot) {
         if (!player.hasPermission(BlbxIdentity.ADMIN_PERMISSION)) {
             sessionManager.remove(player.getUniqueId());
             sendStyledFeedback(player, BlbxPalette.STATUS_ERROR, "✖", translationService.translate("command.permission_denied"));
@@ -252,7 +253,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
 
     private void handleControllerCallback(
             Player player,
-            VelocityPanelSessionManager.ActivePanelSession active,
+            TextControlPanelSessionManager.ActivePanelSession active,
             MenuInteractionResult result,
             Throwable error
     ) {
@@ -299,7 +300,7 @@ public final class VelocityChatControlPanel implements ControlPanelOpener {
 
     private void renderViewToPlayer(
             Player player,
-            VelocityPanelSessionManager.ActivePanelSession active,
+            TextControlPanelSessionManager.ActivePanelSession active,
             MenuView view
     ) {
         String label = active.commandLabel();

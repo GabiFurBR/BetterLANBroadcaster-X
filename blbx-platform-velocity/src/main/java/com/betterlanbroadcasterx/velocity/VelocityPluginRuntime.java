@@ -10,6 +10,7 @@ import com.betterlanbroadcasterx.core.config.YamlConfigStore;
 import com.betterlanbroadcasterx.core.i18n.TranslationReloadResult;
 import com.betterlanbroadcasterx.core.i18n.YamlTranslationService;
 import com.betterlanbroadcasterx.core.menu.ControlPanelController;
+import com.betterlanbroadcasterx.core.menu.TextControlPanelSessionManager;
 import com.betterlanbroadcasterx.core.network.JvmNetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
@@ -22,7 +23,6 @@ import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
 import com.betterlanbroadcasterx.velocity.command.VelocityCommandAdapter;
 import com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanel;
-import com.betterlanbroadcasterx.velocity.panel.VelocityPanelSessionManager;
 import com.betterlanbroadcasterx.velocity.platform.VelocityMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.velocity.platform.VelocityServerStatusProvider;
 import com.betterlanbroadcasterx.velocity.scheduler.VelocityPlatformScheduler;
@@ -71,7 +71,7 @@ public final class VelocityPluginRuntime {
     private LanBroadcastEngine engine;
     private BlbxAdminService adminService;
     private ControlPanelController controlPanelController;
-    private VelocityPanelSessionManager panelSessionManager;
+    private TextControlPanelSessionManager panelSessionManager;
     private VelocityChatControlPanel chatControlPanel;
     private BlbxCommandRouter commandRouter;
     private VelocityCommandAdapter commandAdapter;
@@ -182,10 +182,10 @@ public final class VelocityPluginRuntime {
             );
 
             controlPanelController = new ControlPanelController(adminService, translationService);
-            panelSessionManager = new VelocityPanelSessionManager(
+            panelSessionManager = new TextControlPanelSessionManager(
                     clock,
-                    VelocityPanelSessionManager.DEFAULT_SESSION_TIMEOUT,
-                    VelocityPanelSessionManager.DEFAULT_TEXT_INPUT_TIMEOUT
+                    TextControlPanelSessionManager.DEFAULT_SESSION_TIMEOUT,
+                    TextControlPanelSessionManager.DEFAULT_TEXT_INPUT_TIMEOUT
             );
             chatControlPanel = new VelocityChatControlPanel(
                     proxyServer,
@@ -289,7 +289,7 @@ public final class VelocityPluginRuntime {
         return chatControlPanel;
     }
 
-    public VelocityPanelSessionManager panelSessionManager() {
+    public TextControlPanelSessionManager panelSessionManager() {
         return panelSessionManager;
     }
 

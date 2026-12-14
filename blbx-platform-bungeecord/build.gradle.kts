@@ -1,6 +1,8 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.TaskAction
 import java.util.zip.ZipFile
@@ -58,6 +60,9 @@ abstract class VerifyBungeeArtifactTask : DefaultTask() {
     @get:InputFile
     abstract val shadowJarFile: RegularFileProperty
 
+    @get:Input
+    abstract val expectedVersion: Property<String>
+
     @TaskAction
     fun verify() {
         val jarFile = shadowJarFile.get().asFile
@@ -86,6 +91,9 @@ abstract class VerifyBungeeArtifactTask : DefaultTask() {
             require(bungeeYmlText.contains("com.betterlanbroadcasterx.bungee.BetterLANBroadcasterXBungeePlugin")) {
                 "bungee.yml missing expected entrypoint"
             }
+            require(bungeeYmlText.contains(expectedVersion.get())) {
+                "bungee.yml missing expected version '${expectedVersion.get()}'"
+            }
             require(seen.any { it.startsWith("com/betterlanbroadcasterx/libs/boostedyaml/") }) {
                 "Relocated BoostedYAML classes missing from ${jarFile.name}"
             }
@@ -105,6 +113,7 @@ val verifyBungeeArtifact = tasks.register<VerifyBungeeArtifactTask>("verifyBunge
     description = "Verifies BungeeCord/Waterfall Shadow JAR descriptor, relocation, languages, and absence of proxy APIs."
     dependsOn(bungeeShadowJar)
     shadowJarFile.set(bungeeShadowJar.flatMap { it.archiveFile })
+    expectedVersion.set(project.version.toString())
 }
 
 tasks.assemble {

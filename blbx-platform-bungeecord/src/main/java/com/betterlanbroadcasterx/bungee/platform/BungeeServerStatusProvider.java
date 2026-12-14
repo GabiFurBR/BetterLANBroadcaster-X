@@ -34,6 +34,7 @@ public final class BungeeServerStatusProvider implements ServerStatusProvider {
     }
 
     @Override
+    @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo
     public int detectedServerPort() {
         ProxyConfig config = proxyServer.getConfig();
         if (config == null) {
@@ -58,6 +59,7 @@ public final class BungeeServerStatusProvider implements ServerStatusProvider {
         return 0;
     }
 
+    @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo/playerLimit
     private int resolveMaxPlayers() {
         ProxyConfig config = proxyServer.getConfig();
         if (config == null) {
