@@ -388,6 +388,127 @@ class LanBroadcastEngineTest {
         assertTrue(transport.activeInterfaces().isEmpty());
     }
 
+    @Test
+    @DisplayName("Automatic startup keeps retrying until the network is ready")
+    void startWithRetryRecoversWhenNetworkAppearsAfterBoot() {
+        ManualScheduler scheduler = new ManualScheduler();
+        FakeTransport transport = new FakeTransport();
+        AtomicReference<List<NetworkInterfaceDescriptor>> hostNics = new AtomicReference<>(List.of());
+        LanBroadcastEngine engine = createEngine(
+                hostNics::get, transport, fixedStatus(25565), scheduler, new AtomicLong(0L), new AtomicLong(1_000L)
+        );
+
+        engine.startWithRetry(BroadcastConfig.defaults()).join();
+        assertEquals(BroadcasterState.FAILED, engine.state());
+        assertEquals(LanBroadcastEngine.START_RETRY_INTERVAL, scheduler.lastPeriod);
+        ManualTaskHandle retryHandle = scheduler.lastHandle;
+        Runnable retry = scheduler.lastTask;
+
+        retry.run();
+        assertEquals(BroadcasterState.FAILED, engine.state());
+        assertFalse(retryHandle.isCancelled());
+
+        hostNics.set(List.of(ETH0));
+        retry.run();
+        assertEquals(BroadcasterState.RUNNING, engine.state());
+        assertEquals(List.of(ETH0), transport.activeInterfaces());
+        assertTrue(retryHandle.isCancelled());
+    }
+
+    @Test
+    @DisplayName("Stopping cancels a pending automatic start retry")
+    void stopCancelsPendingStartRetry() {
+        ManualScheduler scheduler = new ManualScheduler();
+        FakeTransport transport = new FakeTransport();
+        AtomicReference<List<NetworkInterfaceDescriptor>> hostNics = new AtomicReference<>(List.of());
+        LanBroadcastEngine engine = createEngine(
+                hostNics::get, transport, fixedStatus(25565), scheduler, new AtomicLong(0L), new AtomicLong(1_000L)
+        );
+
+        engine.startWithRetry(BroadcastConfig.defaults()).join();
+        Runnable retry = scheduler.lastTask;
+        engine.stop().join();
+        assertTrue(scheduler.lastHandle.isCancelled());
+
+        hostNics.set(List.of(ETH0));
+        retry.run();
+        assertEquals(BroadcasterState.STOPPED, engine.state());
+        assertEquals(0, transport.openCalls.get());
+    }
+
+    @Test
+    @DisplayName("Adapters that appear, change address, or return join a running broadcast")
+    void refreshesInterfacesWhileRunning() {
+        ManualScheduler scheduler = new ManualScheduler();
+        FakeTransport transport = new FakeTransport();
+        AtomicLong nanoClock = new AtomicLong(0L);
+        AtomicReference<List<NetworkInterfaceDescriptor>> hostNics = new AtomicReference<>(List.of(ETH0));
+        LanBroadcastEngine engine = createEngine(
+                hostNics::get, transport, fixedStatus(25565), scheduler, nanoClock, new AtomicLong(1_000L)
+        );
+        engine.start(BroadcastConfig.defaults()).join();
+
+        // Nothing is enumerated again before the refresh interval elapses.
+        hostNics.set(List.of(ETH0, VPN0));
+        engine.executeBroadcastCycle();
+        assertEquals(1, transport.openCalls.get());
+
+        nanoClock.addAndGet(LanBroadcastEngine.INTERFACE_REFRESH_NANOS);
+        engine.executeBroadcastCycle();
+        assertEquals(List.of(ETH0, VPN0), transport.activeInterfaces());
+        assertEquals(List.of(ETH0, VPN0), engine.status().activeInterfaces());
+
+        // Unchanged adapters never reopen sockets.
+        nanoClock.addAndGet(LanBroadcastEngine.INTERFACE_REFRESH_NANOS);
+        engine.executeBroadcastCycle();
+        assertEquals(2, transport.openCalls.get());
+
+        // DHCP gives the same adapter another address.
+        NetworkInterfaceDescriptor renewedEth0 = new NetworkInterfaceDescriptor(
+                "eth0", "Ethernet Adapter", List.of("192.168.1.99"), true, false, true, false, false
+        );
+        hostNics.set(List.of(renewedEth0, VPN0));
+        nanoClock.addAndGet(LanBroadcastEngine.INTERFACE_REFRESH_NANOS);
+        engine.executeBroadcastCycle();
+        assertEquals(List.of(renewedEth0, VPN0), transport.activeInterfaces());
+
+        // An adapter drops with a send failure and comes back later.
+        hostNics.set(List.of(renewedEth0));
+        transport.failNextSend.set(true);
+        engine.executeBroadcastCycle();
+        assertEquals(List.of(renewedEth0), transport.activeInterfaces());
+
+        hostNics.set(List.of(renewedEth0, VPN0));
+        nanoClock.addAndGet(LanBroadcastEngine.INTERFACE_REFRESH_NANOS);
+        engine.executeBroadcastCycle();
+        assertEquals(List.of(renewedEth0, VPN0), transport.activeInterfaces());
+    }
+
+    @Test
+    @DisplayName("Losing every adapter keeps the current channels and reopens them when the network returns")
+    void refreshKeepsChannelsWhileNoAdapterIsEligible() {
+        ManualScheduler scheduler = new ManualScheduler();
+        FakeTransport transport = new FakeTransport();
+        AtomicLong nanoClock = new AtomicLong(0L);
+        AtomicReference<List<NetworkInterfaceDescriptor>> hostNics = new AtomicReference<>(List.of(ETH0));
+        LanBroadcastEngine engine = createEngine(
+                hostNics::get, transport, fixedStatus(25565), scheduler, nanoClock, new AtomicLong(1_000L)
+        );
+        engine.start(BroadcastConfig.defaults()).join();
+
+        hostNics.set(List.of());
+        nanoClock.addAndGet(LanBroadcastEngine.INTERFACE_REFRESH_NANOS);
+        engine.executeBroadcastCycle();
+        assertEquals(BroadcasterState.RUNNING, engine.state());
+        assertEquals(List.of(ETH0), transport.activeInterfaces());
+        assertEquals(1, transport.openCalls.get());
+
+        hostNics.set(List.of(ETH0));
+        nanoClock.addAndGet(LanBroadcastEngine.INTERFACE_REFRESH_NANOS);
+        engine.executeBroadcastCycle();
+        assertEquals(2, transport.openCalls.get());
+    }
+
     private static LanBroadcastEngine createEngine(
             NetworkInterfaceProvider provider,
             MulticastTransport transport,
@@ -431,6 +552,7 @@ class LanBroadcastEngineTest {
     private static class ManualScheduler implements BlbxScheduler {
         Duration lastPeriod;
         ManualTaskHandle lastHandle;
+        Runnable lastTask;
 
         @Override
         public void runAsync(Runnable task) {
@@ -440,6 +562,7 @@ class LanBroadcastEngineTest {
         @Override
         public ScheduledTaskHandle scheduleAtFixedRate(Runnable task, Duration initialDelay, Duration period) {
             this.lastPeriod = period;
+            this.lastTask = task;
             this.lastHandle = new ManualTaskHandle();
             return this.lastHandle;
         }

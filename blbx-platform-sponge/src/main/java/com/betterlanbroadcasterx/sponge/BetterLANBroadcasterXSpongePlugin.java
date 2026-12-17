@@ -16,7 +16,7 @@ import org.spongepowered.api.command.parameter.ArgumentReader;
 import org.spongepowered.api.config.ConfigDir;
 import org.spongepowered.api.event.Listener;
 import org.spongepowered.api.event.lifecycle.RegisterCommandEvent;
-import org.spongepowered.api.event.lifecycle.StartingEngineEvent;
+import org.spongepowered.api.event.lifecycle.StartedEngineEvent;
 import org.spongepowered.api.event.lifecycle.StoppingEngineEvent;
 import org.spongepowered.api.event.network.ServerSideConnectionEvent;
 import org.spongepowered.plugin.PluginContainer;
@@ -34,7 +34,7 @@ import java.util.Optional;
  *
  * <p>Uses a lightweight delegating {@link Command.Raw} wrapper registered during
  * {@link RegisterCommandEvent} so commands bind properly regardless of whether Sponge fires
- * command registration before or after {@link StartingEngineEvent}.</p>
+ * command registration before or after {@link StartedEngineEvent}.</p>
  */
 @Plugin("betterlanbroadcasterx")
 public final class BetterLANBroadcasterXSpongePlugin {
@@ -72,8 +72,9 @@ public final class BetterLANBroadcasterXSpongePlugin {
         );
     }
 
+    /** The server port is only known after the server has started, so earlier events would read it as 0. */
     @Listener
-    public void onServerStarting(StartingEngineEvent<Server> event) {
+    public void onServerStarted(StartedEngineEvent<Server> event) {
         try {
             runtime.startup(event.engine());
         } catch (IOException | RuntimeException exception) {

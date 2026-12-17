@@ -23,6 +23,7 @@ import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
 import com.betterlanbroadcasterx.velocity.command.VelocityCommandAdapter;
 import com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanel;
+import com.betterlanbroadcasterx.velocity.platform.VelocityMetrics;
 import com.betterlanbroadcasterx.velocity.platform.VelocityMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.velocity.platform.VelocityServerStatusProvider;
 import com.betterlanbroadcasterx.velocity.scheduler.VelocityPlatformScheduler;
@@ -38,6 +39,7 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Dependency-injectable lifecycle coordinator for the Velocity proxy adapter.
@@ -60,6 +62,7 @@ public final class VelocityPluginRuntime {
     private final MulticastTransport transport;
     private final Clock clock;
     private final ConfigStore customConfigStore;
+    private final VelocityMetrics metrics;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
@@ -84,7 +87,8 @@ public final class VelocityPluginRuntime {
             ProxyServer proxyServer,
             Path dataDirectory,
             String pluginVersion,
-            BlbxLogger logger
+            BlbxLogger logger,
+            Supplier<Runnable> metricsStarter
     ) {
         this(
                 pluginInstance,
@@ -95,7 +99,8 @@ public final class VelocityPluginRuntime {
                 new JvmNetworkInterfaceProvider(logger),
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
-                null
+                null,
+                metricsStarter
         );
     }
 
@@ -108,7 +113,8 @@ public final class VelocityPluginRuntime {
             NetworkInterfaceProvider interfaceProvider,
             MulticastTransport transport,
             Clock clock,
-            ConfigStore customConfigStore
+            ConfigStore customConfigStore,
+            Supplier<Runnable> metricsStarter
     ) {
         this.pluginInstance = Objects.requireNonNull(pluginInstance, "pluginInstance must not be null");
         this.proxyServer = Objects.requireNonNull(proxyServer, "proxyServer must not be null");
@@ -119,6 +125,7 @@ public final class VelocityPluginRuntime {
         this.transport = Objects.requireNonNull(transport, "transport must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
+        this.metrics = new VelocityMetrics(metricsStarter, logger);
     }
 
     /**
@@ -169,7 +176,7 @@ public final class VelocityPluginRuntime {
                     LanBroadcastEngine.DEFAULT_DEBUG_LOG_THROTTLE_NANOS
             );
 
-            adminService = new DefaultBlbxAdminService(
+            DefaultBlbxAdminService defaultAdminService = new DefaultBlbxAdminService(
                     engine,
                     configStore,
                     interfaceProvider,
@@ -180,8 +187,10 @@ public final class VelocityPluginRuntime {
                     loadedConfig,
                     pluginVersion
             );
+            defaultAdminService.onConfigChanged(config -> metrics.setEnabled(config.metricsEnabled()));
+            adminService = defaultAdminService;
 
-            controlPanelController = new ControlPanelController(adminService, translationService);
+            controlPanelController = new ControlPanelController(adminService, translationService, true);
             panelSessionManager = new TextControlPanelSessionManager(
                     clock,
                     TextControlPanelSessionManager.DEFAULT_SESSION_TIMEOUT,
@@ -230,8 +239,9 @@ public final class VelocityPluginRuntime {
                     false
             );
 
+            metrics.setEnabled(loadedConfig.metricsEnabled());
             if (loadedConfig.broadcastEnabled()) {
-                engine.start(loadedConfig).whenComplete((ignored, error) -> {
+                engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
                         logger.error("Automatic LAN multicast broadcast failed to start on Velocity.", error);
                     }
@@ -321,6 +331,7 @@ public final class VelocityPluginRuntime {
 
     private void rollbackResources() {
         operational.set(false);
+        metrics.setEnabled(false);
 
         if (sessionPurgeTask != null) {
             try {

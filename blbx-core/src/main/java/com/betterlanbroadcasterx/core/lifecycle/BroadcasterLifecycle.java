@@ -13,7 +13,17 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface BroadcasterLifecycle {
 
+    /**
+     * Starts broadcasting once, failing the returned future when it cannot start.
+     */
     CompletableFuture<Void> start(BroadcastConfig config);
+
+    /**
+     * Applies {@code config} to a broadcast that should be active. If the network is not ready yet, the
+     * future still completes normally and the start is retried in the background until it succeeds or
+     * {@link #stop()} / {@link #shutdown()} is called.
+     */
+    CompletableFuture<Void> startWithRetry(BroadcastConfig config);
 
     CompletableFuture<Void> reconfigure(BroadcastConfig config);
 

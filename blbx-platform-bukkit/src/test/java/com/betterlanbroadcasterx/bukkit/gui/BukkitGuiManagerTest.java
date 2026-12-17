@@ -103,6 +103,11 @@ class BukkitGuiManagerTest {
             }
 
             @Override
+            public CompletableFuture<Void> startWithRetry(BroadcastConfig config) {
+                return start(config);
+            }
+
+            @Override
             public CompletableFuture<Void> stop() {
                 state = BroadcasterState.STOPPED;
                 return CompletableFuture.completedFuture(null);

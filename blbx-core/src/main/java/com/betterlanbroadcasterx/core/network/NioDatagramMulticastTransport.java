@@ -16,6 +16,8 @@ import java.nio.channels.DatagramChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -28,6 +30,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>Zero DNS lookups when resolving the numeric IPv4 multicast destination.</li>
  *   <li>Atomic replacement: new channels are opened before replacing and closing old channels,
  *       so a failed open/reconfigure never destroys an active transport set.</li>
+ *   <li>Per-interface failures are logged once until that interface works again, so an offline host does
+ *       not flood the console on every broadcast cycle.</li>
  *   <li>Lock-free reads during {@link #sendAll(byte[])} and {@link #activeInterfaces()}.</li>
  * </ul>
  */
@@ -35,6 +39,7 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
 
     private final BlbxLogger logger;
     private final AtomicReference<TransportState> stateRef = new AtomicReference<>(TransportState.EMPTY);
+    private final Set<String> failingInterfaces = ConcurrentHashMap.newKeySet();
 
     public NioDatagramMulticastTransport() {
         this(BlbxLogger.noop());
@@ -68,7 +73,11 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
                         ? ioException
                         : new IOException("Failed to configure multicast channel on '" + descriptor.name() + "'.", exception);
                 lastFailure = wrapped;
-                logger.warn("Could not open IPv4 multicast channel on interface '" + descriptor.name() + "'.", wrapped);
+                logFailureOnce(
+                        descriptor.name(),
+                        "Could not open IPv4 multicast channel on interface '" + descriptor.name() + "'.",
+                        wrapped
+                );
             }
         }
 
@@ -109,12 +118,17 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
                             + "': sent " + written + " of " + payload.length + " bytes.");
                 }
                 sent++;
+                failingInterfaces.remove(entry.descriptor.name());
             } catch (ClosedChannelException closed) {
                 failed++;
                 logger.debug("Skipped multicast send on closed channel '" + entry.descriptor.name() + "'.");
             } catch (IOException | RuntimeException exception) {
                 failed++;
-                logger.warn("Multicast send failed on interface '" + entry.descriptor.name() + "'.", exception);
+                logFailureOnce(
+                        entry.descriptor.name(),
+                        "Multicast send failed on interface '" + entry.descriptor.name() + "'.",
+                        exception
+                );
             }
         }
 
@@ -137,7 +151,16 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
     @Override
     public void close() throws IOException {
         TransportState previous = stateRef.getAndSet(TransportState.EMPTY);
+        failingInterfaces.clear();
         closeChannels(previous.channels);
+    }
+
+    private void logFailureOnce(String interfaceName, String message, Throwable cause) {
+        if (failingInterfaces.add(interfaceName)) {
+            logger.warn(message, cause);
+        } else {
+            logger.debug(message + " " + cause.getMessage());
+        }
     }
 
     private static InetSocketAddress resolveNumericMulticastDestination(BroadcastConfig config) throws IOException {

@@ -1,5 +1,6 @@
 package com.betterlanbroadcasterx.core.config;
 
+import com.betterlanbroadcasterx.core.i18n.SupportedLocale;
 import com.betterlanbroadcasterx.core.protocol.LanDiscoveryProtocol;
 
 import java.util.List;
@@ -26,7 +27,7 @@ public record BroadcastConfig(
 ) {
 
     public static final String DEFAULT_MOTD = "A Minecraft Server";
-    public static final String DEFAULT_LANGUAGE = "en";
+    public static final String DEFAULT_LANGUAGE = SupportedLocale.AUTO_CODE;
 
     public BroadcastConfig {
         ConfigValidator.validateIntervalMs(broadcastIntervalMs);
@@ -71,7 +72,7 @@ public record BroadcastConfig(
 
     public static final class Builder {
 
-        private boolean broadcastEnabled = false;
+        private boolean broadcastEnabled = true;
         private long broadcastIntervalMs = LanDiscoveryProtocol.DEFAULT_INTERVAL_MS;
         private int serverPort = 0;
         private String multicastAddress = LanDiscoveryProtocol.DEFAULT_MULTICAST_ADDRESS;

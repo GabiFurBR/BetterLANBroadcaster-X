@@ -62,7 +62,7 @@ public final class SpongeChatControlPanel implements ControlPanelOpener {
             BlbxLogger logger
     ) {
         this.platformDescription = (platformDescription == null || platformDescription.isBlank())
-                ? "SpongeAPI 10"
+                ? "Sponge"
                 : platformDescription;
         this.controller = Objects.requireNonNull(controller, "controller must not be null");
         this.sessionManager = Objects.requireNonNull(sessionManager, "sessionManager must not be null");

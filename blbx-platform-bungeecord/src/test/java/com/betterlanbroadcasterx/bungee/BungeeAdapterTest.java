@@ -68,7 +68,7 @@ class BungeeAdapterTest {
     Path tempDir;
 
     @Test
-    void startupGeneratesPtBrConfigRegistersCommandAndListenerAndShutsDownIdempotently() throws Exception {
+    void startupGeneratesDefaultConfigRegistersCommandAndListenerAndShutsDownIdempotently() throws Exception {
         ProxyServer proxy = mockBungeeProxy("BungeeCord", 25570, 6, 120);
         Plugin plugin = mock(Plugin.class);
         MulticastTransport transport = mock(MulticastTransport.class);
@@ -87,9 +87,9 @@ class BungeeAdapterTest {
 
         runtime.startup();
         assertTrue(runtime.isOperational());
-        assertEquals(SupportedLocale.PT_BR, runtime.adminService().activeLocale());
+        assertEquals(SupportedLocale.resolveConfigured("auto"), runtime.adminService().activeLocale());
         assertTrue(Files.isRegularFile(tempDir.resolve("config.yml")));
-        assertTrue(Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8).contains("language: pt-BR"));
+        assertTrue(Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8).contains("language: auto"));
         assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("pt-BR.yml")));
 
         verify(proxy.getPluginManager()).registerListener(eq(plugin), any(Listener.class));
@@ -360,9 +360,12 @@ class BungeeAdapterTest {
     }
 
     private static void flushScheduler(BungeePlatformScheduler scheduler) throws Exception {
-        CountDownLatch barrier = new CountDownLatch(1);
-        scheduler.runAsync(barrier::countDown);
-        assertTrue(barrier.await(3, TimeUnit.SECONDS));
+        // Each step of a save (reconfigure, write, render) queues the next one on the same worker.
+        for (int step = 0; step < 5; step++) {
+            CountDownLatch barrier = new CountDownLatch(1);
+            scheduler.runAsync(barrier::countDown);
+            assertTrue(barrier.await(3, TimeUnit.SECONDS));
+        }
     }
 
     private static ProxiedPlayer mockPlayer(UUID uuid, String name, boolean admin) {

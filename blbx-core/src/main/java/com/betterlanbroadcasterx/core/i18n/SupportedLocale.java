@@ -10,7 +10,8 @@ import java.util.HashMap;
 /**
  * Official catalog of the 18 built-in locales supported by BetterLANBroadcasterX.
  *
- * <p>Default locale: {@link #PT_BR}. Mandatory fallback locale: {@link #EN_US}.</p>
+ * <p>New installations use {@link #AUTO_CODE}, which follows the operating system language. Anything
+ * unsupported falls back to {@link #EN_US}.</p>
  */
 public enum SupportedLocale {
 
@@ -33,7 +34,10 @@ public enum SupportedLocale {
     KO_KR("ko-KR", "한국어 (대한민국)", "Korean (South Korea)", List.of("ko", "ko_kr")),
     ID_ID("id-ID", "Bahasa Indonesia", "Indonesian", List.of("id", "id_id"));
 
-    public static final SupportedLocale DEFAULT = PT_BR;
+    /** Configuration value that selects the operating system language. */
+    public static final String AUTO_CODE = "auto";
+
+    public static final SupportedLocale DEFAULT = EN_US;
     public static final SupportedLocale FALLBACK = EN_US;
 
     private static final Map<String, SupportedLocale> LOOKUP = buildLookup();
@@ -90,6 +94,37 @@ public enum SupportedLocale {
         }
         String normalized = raw.trim().replace('_', '-').toLowerCase(Locale.ROOT);
         return Optional.ofNullable(LOOKUP.get(normalized));
+    }
+
+    /**
+     * Resolves the configured {@code language} value: {@link #AUTO_CODE} follows the operating system,
+     * and unknown codes fall back to {@link #FALLBACK}.
+     */
+    public static SupportedLocale resolveConfigured(String raw) {
+        if (raw != null && AUTO_CODE.equalsIgnoreCase(raw.trim())) {
+            return closestTo(Locale.getDefault(Locale.Category.DISPLAY));
+        }
+        return parse(raw).orElse(FALLBACK);
+    }
+
+    /**
+     * Returns the best built-in match for an arbitrary locale, considering regional variants.
+     */
+    public static SupportedLocale closestTo(Locale locale) {
+        String language = locale.getLanguage();
+        String country = locale.getCountry();
+        Optional<SupportedLocale> exact = parse(language + "-" + country);
+        if (exact.isPresent()) {
+            return exact.get();
+        }
+        return switch (language) {
+            case "es" -> country.isEmpty() ? ES_ES : ES_MX;
+            case "pt" -> country.isEmpty() ? PT_BR : PT_PT;
+            case "zh" -> "Hant".equals(locale.getScript()) || country.equals("HK") || country.equals("MO")
+                    ? ZH_TW
+                    : ZH_CN;
+            default -> parse(language).orElse(FALLBACK);
+        };
     }
 
     public static List<String> allCodes() {

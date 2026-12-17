@@ -1,0 +1,48 @@
+name: Publish to Modrinth
+
+# Manual only: Actions > Publish to Modrinth > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Really publish (leave unchecked for a dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-modrinth
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        run: ./gradlew clean test build --no-daemon --stacktrace
+
+      - name: Dry run
+        if: ${{ !inputs.publish }}
+        run: python3 scripts/publish_modrinth.py
+
+      - name: Publish
+        if: ${{ inputs.publish }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: python3 scripts/publish_modrinth.py --publish

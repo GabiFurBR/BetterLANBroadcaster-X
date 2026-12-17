@@ -23,8 +23,11 @@ import com.betterlanbroadcasterx.core.placeholder.ServerStatusProvider;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +45,8 @@ import java.util.function.LongSupplier;
  *   <li>{@link #state()} and {@link #status()} are completely lock-free, reading atomic snapshots.</li>
  *   <li>Transient send failures trigger throttled interface recovery without tight retry loops or
  *       destroying healthy channels if replacement fails.</li>
+ *   <li>While running, the selected interfaces are periodically compared with the host so adapters that
+ *       appear, return, or change address (Wi-Fi, VPN, DHCP) join the broadcast without a restart.</li>
  * </ul>
  */
 public final class LanBroadcastEngine implements BroadcasterLifecycle {
@@ -49,6 +54,8 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
     public static final long DEFAULT_RECOVERY_THROTTLE_NANOS = TimeUnit.SECONDS.toNanos(5);
     public static final long DEFAULT_FAILURE_LOG_THROTTLE_NANOS = TimeUnit.SECONDS.toNanos(10);
     public static final long DEFAULT_DEBUG_LOG_THROTTLE_NANOS = TimeUnit.SECONDS.toNanos(5);
+    static final Duration START_RETRY_INTERVAL = Duration.ofSeconds(10);
+    static final long INTERFACE_REFRESH_NANOS = TimeUnit.SECONDS.toNanos(15);
 
     private final LanPacketCodec codec;
     private final NetworkInterfaceProvider interfaceProvider;
@@ -72,6 +79,9 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
     private BroadcastConfig activeConfig = BroadcastConfig.defaults();
     private int advertisedPort;
     private ScheduledTaskHandle periodicTask;
+    private ScheduledTaskHandle startRetryTask;
+    private Map<String, Set<String>> selectedInterfaces = Map.of();
+    private long lastInterfaceCheckNanos;
     private long cycles;
     private long packetsSent;
     private long packetsFailed;
@@ -154,6 +164,27 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
     public CompletableFuture<Void> start(BroadcastConfig config) {
         Objects.requireNonNull(config, "config must not be null");
         return submitSerialized(() -> startInternal(config));
+    }
+
+    @Override
+    public CompletableFuture<Void> startWithRetry(BroadcastConfig config) {
+        Objects.requireNonNull(config, "config must not be null");
+        return submitSerialized(() -> {
+            if (stateMachine.current() == BroadcasterState.RUNNING) {
+                reconfigureInternal(config);
+                return;
+            }
+            try {
+                startInternal(config);
+            } catch (IOException | RuntimeException exception) {
+                if (stateMachine.current() == BroadcasterState.SHUTDOWN) {
+                    throw exception;
+                }
+                scheduleStartRetry(config);
+                logger.warn("LAN broadcast could not start yet and will be retried every "
+                        + START_RETRY_INTERVAL.toSeconds() + " seconds. Reason: " + describe(exception));
+            }
+        });
     }
 
     @Override
@@ -253,14 +284,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
             boolean transportOpened = false;
             try {
                 int resolvedPort = resolveAdvertisedPort(config);
-                List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
-                List<NetworkInterfaceDescriptor> selected = interfaceSelector.select(
-                        discovered,
-                        config.networkInterface(),
-                        config.networkInterfaceExcludes()
-                );
-
-                transport.open(config, selected);
+                openInterfaces(config, selectInterfaces(config));
                 transportOpened = true;
                 activeConfig = config;
                 advertisedPort = resolvedPort;
@@ -270,6 +294,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
 
                 stateMachine.transitionTo(BroadcasterState.RUNNING);
                 schedulePeriodicTask(config.broadcastIntervalMs());
+                cancelStartRetry();
                 publishStatus();
 
                 if (config.debug()) {
@@ -309,14 +334,8 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         boolean intervalChanged = activeConfig.broadcastIntervalMs() != newConfig.broadcastIntervalMs();
 
         if (networkChanged || transport.activeInterfaces().isEmpty()) {
-            List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
-            List<NetworkInterfaceDescriptor> selected = interfaceSelector.select(
-                    discovered,
-                    newConfig.networkInterface(),
-                    newConfig.networkInterfaceExcludes()
-            );
             // Transport replaces channels atomically only if opening the new set succeeds.
-            transport.open(newConfig, selected);
+            openInterfaces(newConfig, selectInterfaces(newConfig));
             hasAttemptedRecovery = false;
         }
 
@@ -332,6 +351,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
     }
 
     private void stopInternal() throws IOException {
+        cancelStartRetry();
         BroadcasterState current = stateMachine.current();
         if (current == BroadcasterState.STOPPED || current == BroadcasterState.SHUTDOWN) {
             return;
@@ -360,6 +380,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
 
     private void shutdownInternal() throws IOException {
         boolean transitioned = stateMachine.markShutdown();
+        cancelStartRetry();
         cancelPeriodicTask();
         try {
             transport.close();
@@ -407,6 +428,8 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
 
         if (hadFailure) {
             maybeRecoverInterfaces();
+        } else {
+            maybeRefreshInterfaces();
         }
 
         publishStatus();
@@ -446,13 +469,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         lastRecoveryAttemptNanos = now;
 
         try {
-            List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
-            List<NetworkInterfaceDescriptor> selected = interfaceSelector.select(
-                    discovered,
-                    activeConfig.networkInterface(),
-                    activeConfig.networkInterfaceExcludes()
-            );
-            transport.open(activeConfig, selected);
+            openInterfaces(activeConfig, selectInterfaces(activeConfig));
             if (activeConfig.debug()) {
                 logger.info("[DEBUG] Recovered multicast interfaces: "
                         + transport.activeInterfaces().size() + " active.");
@@ -461,6 +478,66 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
             lastError = exception.getMessage();
             logRateLimitedFailure("Throttled multicast interface recovery failed.", exception);
         }
+    }
+
+    /**
+     * Picks up adapters that appeared, returned, or changed address while sends were succeeding. Without
+     * this check only send failures would trigger a new selection, so new adapters would never be used.
+     */
+    private void maybeRefreshInterfaces() {
+        long now = nanoClock.getAsLong();
+        if ((now - lastInterfaceCheckNanos) < INTERFACE_REFRESH_NANOS) {
+            return;
+        }
+        lastInterfaceCheckNanos = now;
+
+        try {
+            List<NetworkInterfaceDescriptor> selected = selectInterfaces(activeConfig);
+            if (snapshotOf(selected).equals(selectedInterfaces)) {
+                return;
+            }
+            openInterfaces(activeConfig, selected);
+            logger.info("Network interfaces changed. LAN broadcast now uses: " + describeActiveInterfaces());
+        } catch (IOException | RuntimeException exception) {
+            // Keep the current channels, but forget the snapshot so returning adapters are reopened.
+            selectedInterfaces = Map.of();
+            if (activeConfig.debug()) {
+                logger.info("[DEBUG] Network interface refresh skipped: " + describe(exception));
+            }
+        }
+    }
+
+    private List<NetworkInterfaceDescriptor> selectInterfaces(BroadcastConfig config) throws IOException {
+        return interfaceSelector.select(
+                interfaceProvider.listInterfaces(),
+                config.networkInterface(),
+                config.networkInterfaceExcludes()
+        );
+    }
+
+    private void openInterfaces(BroadcastConfig config, List<NetworkInterfaceDescriptor> selected) throws IOException {
+        transport.open(config, selected);
+        selectedInterfaces = snapshotOf(selected);
+        lastInterfaceCheckNanos = nanoClock.getAsLong();
+    }
+
+    private static Map<String, Set<String>> snapshotOf(List<NetworkInterfaceDescriptor> interfaces) {
+        Map<String, Set<String>> snapshot = new HashMap<>();
+        for (NetworkInterfaceDescriptor descriptor : interfaces) {
+            snapshot.put(descriptor.name(), Set.copyOf(descriptor.ipv4Addresses()));
+        }
+        return snapshot;
+    }
+
+    private String describeActiveInterfaces() {
+        StringBuilder result = new StringBuilder();
+        for (NetworkInterfaceDescriptor descriptor : transport.activeInterfaces()) {
+            if (result.length() > 0) {
+                result.append(", ");
+            }
+            result.append(descriptor.displayName()).append(" (").append(descriptor.primaryIpv4().orElse("?")).append(')');
+        }
+        return result.toString();
     }
 
     private void maybeLogDebugSummary(int payloadBytes, PlaceholderContext context) {
@@ -511,6 +588,42 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
                 || left.ttl() != right.ttl()
                 || !left.networkInterface().equalsIgnoreCase(right.networkInterface())
                 || !left.networkInterfaceExcludes().equals(right.networkInterfaceExcludes());
+    }
+
+    private void scheduleStartRetry(BroadcastConfig config) {
+        cancelStartRetry();
+        startRetryTask = scheduler.scheduleAtFixedRate(
+                () -> retryStart(config),
+                START_RETRY_INTERVAL,
+                START_RETRY_INTERVAL
+        );
+    }
+
+    private void retryStart(BroadcastConfig config) {
+        if (stateMachine.current() != BroadcasterState.FAILED) {
+            cancelStartRetry();
+            return;
+        }
+        try {
+            startInternal(config);
+            logger.info("Network is ready. LAN broadcast started using: " + describeActiveInterfaces());
+        } catch (IOException | RuntimeException exception) {
+            // Already announced once; status() keeps exposing the latest error.
+            if (config.debug()) {
+                logger.info("[DEBUG] LAN broadcast start retry failed: " + describe(exception));
+            }
+        }
+    }
+
+    private void cancelStartRetry() {
+        if (startRetryTask != null) {
+            startRetryTask.cancel();
+            startRetryTask = null;
+        }
+    }
+
+    private static String describe(Throwable throwable) {
+        return throwable.getMessage() != null ? throwable.getMessage() : throwable.getClass().getSimpleName();
     }
 
     private void schedulePeriodicTask(long intervalMs) {

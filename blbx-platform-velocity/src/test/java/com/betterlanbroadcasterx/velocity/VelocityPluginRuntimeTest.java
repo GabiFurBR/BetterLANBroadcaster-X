@@ -33,6 +33,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -50,11 +51,13 @@ import static org.mockito.Mockito.when;
 
 class VelocityPluginRuntimeTest {
 
+    private static final Supplier<Runnable> NO_METRICS = () -> () -> { };
+
     @TempDir
     Path tempDir;
 
     @Test
-    void startupGeneratesPtBrConfigAndLangFilesRegistersCommandsAndListenersAndShutsDownIdempotently() throws Exception {
+    void startupGeneratesDefaultConfigAndLangFilesRegistersCommandsAndListenersAndShutsDownIdempotently() throws Exception {
         ProxyServer proxy = mockProxyServer(25577, 5, 100);
         Object plugin = new Object();
         MulticastTransport transport = mock(MulticastTransport.class);
@@ -70,19 +73,20 @@ class VelocityPluginRuntimeTest {
                 ),
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_METRICS
         );
 
         runtime.startup();
         assertTrue(runtime.isOperational());
-        assertEquals(SupportedLocale.PT_BR, runtime.adminService().activeLocale());
+        assertEquals(SupportedLocale.resolveConfigured("auto"), runtime.adminService().activeLocale());
         assertTrue(Files.isRegularFile(tempDir.resolve("config.yml")));
         assertTrue(Files.isDirectory(tempDir.resolve("lang")));
         assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("pt-BR.yml")));
         assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("en-US.yml")));
 
         String configText = Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8);
-        assertTrue(configText.contains("language: pt-BR"));
+        assertTrue(configText.contains("language: auto"));
 
         verify(proxy.getEventManager()).register(eq(plugin), any());
         verify(proxy.getCommandManager()).register(any(CommandMeta.class), any(Command.class));
@@ -124,7 +128,8 @@ class VelocityPluginRuntimeTest {
                 List::of,
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
-                null
+                null,
+                NO_METRICS
         );
         try {
             validRuntime.startup();
@@ -150,7 +155,8 @@ class VelocityPluginRuntimeTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_METRICS
         );
 
         assertThrows(IOException.class, brokenRuntime::startup);
@@ -175,7 +181,8 @@ class VelocityPluginRuntimeTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_METRICS
         );
 
         assertThrows(IllegalStateException.class, runtime::startup);
@@ -257,7 +264,8 @@ class VelocityPluginRuntimeTest {
                 interfaces,
                 mockTransport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_METRICS
         );
 
         try {
@@ -296,10 +304,46 @@ class VelocityPluginRuntimeTest {
                 List::of,
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
-                failingStore
+                failingStore,
+                NO_METRICS
         );
         assertThrows(IOException.class, failingRuntime::startup);
         assertFalse(failingRuntime.isOperational());
+    }
+
+    @Test
+    void metricsFollowTheConfigurationAndStopOnShutdown() throws Exception {
+        AtomicInteger started = new AtomicInteger();
+        AtomicInteger stopped = new AtomicInteger();
+        VelocityPluginRuntime runtime = new VelocityPluginRuntime(
+                new Object(),
+                mockProxyServer(25565, 0, 20),
+                tempDir,
+                "2.1.1",
+                BlbxLogger.noop(),
+                () -> List.of(
+                        new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.50"), true, false, true, false, false)
+                ),
+                mock(MulticastTransport.class),
+                Clock.systemUTC(),
+                null,
+                () -> {
+                    started.incrementAndGet();
+                    return stopped::incrementAndGet;
+                }
+        );
+
+        runtime.startup();
+        assertEquals(1, started.get());
+
+        assertTrue(runtime.adminService().updateConfig("metrics-enabled", builder -> builder.metricsEnabled(false)).join().success());
+        assertEquals(1, stopped.get());
+
+        assertTrue(runtime.adminService().updateConfig("metrics-enabled", builder -> builder.metricsEnabled(true)).join().success());
+        assertEquals(2, started.get());
+
+        runtime.shutdown();
+        assertEquals(2, stopped.get());
     }
 
     static ProxyServer mockProxyServer(int boundPort, int playerCount, int maxPlayers) {

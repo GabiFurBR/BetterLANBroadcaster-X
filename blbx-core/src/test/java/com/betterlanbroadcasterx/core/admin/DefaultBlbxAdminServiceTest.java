@@ -193,6 +193,35 @@ class DefaultBlbxAdminServiceTest {
         assertEquals(SupportedLocale.ES_ES, fixture.admin.activeLocale());
     }
 
+    @Test
+    @DisplayName("Settings can be changed while an enabled broadcast is waiting for the network")
+    void savesSettingsWhileBroadcastIsDown() throws IOException {
+        Fixture fixture = createFixture(
+                BroadcastConfig.builder().networkInterfaceExcludes(List.of("eth0", "docker0")).build()
+        );
+        fixture.engine.startWithRetry(fixture.admin.currentConfig()).join();
+        assertEquals(BroadcasterState.FAILED, fixture.engine.state());
+
+        assertTrue(fixture.admin.updateConfig("motd", b -> b.motd("Offline edit")).join().success());
+        assertEquals("Offline edit", fixture.configStore.reload().motd());
+        assertEquals(BroadcasterState.FAILED, fixture.engine.state());
+
+        assertTrue(fixture.admin.removeInterfaceExclusion("eth0").join().success());
+        assertEquals(BroadcasterState.RUNNING, fixture.engine.state());
+    }
+
+    @Test
+    @DisplayName("Explicitly enabling a broadcast that cannot start is reported and not saved")
+    void rejectsEnablingBroadcastThatCannotStart() throws IOException {
+        Fixture fixture = createFixture(BroadcastConfig.builder()
+                .broadcastEnabled(false)
+                .networkInterfaceExcludes(List.of("eth0", "docker0"))
+                .build());
+
+        assertFalse(fixture.admin.updateConfig("broadcast-enabled", b -> b.broadcastEnabled(true)).join().success());
+        assertFalse(fixture.configStore.reload().broadcastEnabled());
+    }
+
     private Fixture createFixture(BroadcastConfig initialConfig) throws IOException {
         Path configFile = tempDir.resolve("config.yml");
         YamlConfigStore store = new YamlConfigStore(configFile, Runnable::run);

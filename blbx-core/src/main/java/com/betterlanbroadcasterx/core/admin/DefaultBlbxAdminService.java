@@ -27,6 +27,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -52,6 +53,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
     private final AtomicReference<TranslationReloadResult> lastTranslationReloadRef = new AtomicReference<>();
     private final AtomicReference<CompletableFuture<Void>> mutationTail =
             new AtomicReference<>(CompletableFuture.completedFuture(null));
+    private volatile Consumer<BroadcastConfig> configListener = config -> { };
 
     public DefaultBlbxAdminService(
             BroadcasterLifecycle lifecycle,
@@ -148,7 +150,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
                                 logger.error("Broadcast started but failed to persist broadcast-enabled=true.", cause);
                                 return AdminOperationResult.<BroadcasterStatus>failure("config.save_failed", detail);
                             }
-                            currentConfigRef.set(enabledConfig);
+                            publishConfig(enabledConfig);
                             return AdminOperationResult.ok("command.start.success", lifecycle.status());
                         }))
                 .exceptionally(startError -> {
@@ -184,7 +186,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
                                 logger.error("Broadcast stopped but failed to persist broadcast-enabled=false.", cause);
                                 return AdminOperationResult.<BroadcasterStatus>failure("config.save_failed", detail);
                             }
-                            currentConfigRef.set(disabledConfig);
+                            publishConfig(disabledConfig);
                             return AdminOperationResult.ok("command.stop.success", lifecycle.status());
                         }))
                 .exceptionally(stopError -> {
@@ -215,7 +217,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             if (reloadedConfig.broadcastEnabled()) {
                 reconcileFuture = state == BroadcasterState.RUNNING
                         ? lifecycle.reconfigure(reloadedConfig)
-                        : lifecycle.start(reloadedConfig);
+                        : startBroadcast(reloadedConfig);
             } else {
                 reconcileFuture = (state == BroadcasterState.RUNNING || state == BroadcasterState.FAILED)
                         ? lifecycle.stop()
@@ -225,7 +227,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             return reconcileFuture.thenApply(ignored -> {
                 TranslationReloadResult translationResult = translationService.reload();
                 lastTranslationReloadRef.set(translationResult);
-                currentConfigRef.set(reloadedConfig);
+                publishConfig(reloadedConfig);
                 syncLocaleFromConfig(reloadedConfig);
                 AdminDiagnostics diagnostics = new AdminDiagnostics(
                         reloadedConfig,
@@ -284,7 +286,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
         if (candidate.broadcastEnabled() && state == BroadcasterState.RUNNING) {
             runtimeUpdate = lifecycle.reconfigure(candidate);
         } else if (candidate.broadcastEnabled() && state != BroadcasterState.RUNNING && state != BroadcasterState.SHUTDOWN) {
-            runtimeUpdate = lifecycle.start(candidate);
+            runtimeUpdate = startBroadcast(candidate);
         } else if (!candidate.broadcastEnabled() && (state == BroadcasterState.RUNNING || state == BroadcasterState.FAILED)) {
             runtimeUpdate = lifecycle.stop();
         } else {
@@ -294,7 +296,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
         return runtimeUpdate
                 .thenCompose(ignored -> configStore.saveAsync(candidate))
                 .thenApply(ignored -> {
-                    currentConfigRef.set(candidate);
+                    publishConfig(candidate);
                     syncLocaleFromConfig(candidate);
                     return AdminOperationResult.ok("config.saved", candidate);
                 })
@@ -400,7 +402,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
         BroadcastConfig candidate = currentConfigRef.get().toBuilder().language(locale.code()).build();
         return configStore.saveAsync(candidate)
                 .thenApply(ignored -> {
-                    currentConfigRef.set(candidate);
+                    publishConfig(candidate);
                     translationService.setActiveLocale(locale);
                     return AdminOperationResult.ok(
                             "config.language_updated",
@@ -492,8 +494,30 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
         return result;
     }
 
+    /**
+     * Registers the callback invoked after a configuration change has been applied successfully.
+     */
+    public void onConfigChanged(Consumer<BroadcastConfig> listener) {
+        this.configListener = Objects.requireNonNull(listener, "listener must not be null");
+    }
+
+    /**
+     * If broadcasting was already enabled but is down (for example, no network yet), new settings must
+     * still be saved and used by the next attempt. Only explicitly enabling it reports a start failure.
+     */
+    private CompletableFuture<Void> startBroadcast(BroadcastConfig config) {
+        return currentConfigRef.get().broadcastEnabled()
+                ? lifecycle.startWithRetry(config)
+                : lifecycle.start(config);
+    }
+
+    private void publishConfig(BroadcastConfig config) {
+        currentConfigRef.set(config);
+        configListener.accept(config);
+    }
+
     private void syncLocaleFromConfig(BroadcastConfig config) {
-        SupportedLocale resolved = SupportedLocale.parse(config.language()).orElse(SupportedLocale.DEFAULT);
+        SupportedLocale resolved = SupportedLocale.resolveConfigured(config.language());
         translationService.setActiveLocale(resolved);
     }
 

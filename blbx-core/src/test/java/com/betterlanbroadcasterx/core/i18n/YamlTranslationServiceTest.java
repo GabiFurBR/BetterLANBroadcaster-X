@@ -23,7 +23,7 @@ class YamlTranslationServiceTest {
     Path tempDir;
 
     @Test
-    @DisplayName("Registers all 18 required locales with complete key parity and pt-BR default")
+    @DisplayName("Registers all 18 required locales with complete key parity and English default")
     void allEighteenLocalesAreRegisteredAndComplete() {
         List<String> expectedCodes = List.of(
                 "en-US", "pt-BR", "pt-PT", "es-ES", "es-MX", "fr-FR",
@@ -32,11 +32,11 @@ class YamlTranslationServiceTest {
         );
         assertEquals(18, SupportedLocale.values().length);
         assertEquals(expectedCodes, SupportedLocale.allCodes());
-        assertEquals(SupportedLocale.PT_BR, SupportedLocale.DEFAULT);
+        assertEquals(SupportedLocale.EN_US, SupportedLocale.DEFAULT);
         assertEquals(SupportedLocale.EN_US, SupportedLocale.FALLBACK);
 
         YamlTranslationService service = new YamlTranslationService();
-        assertEquals(SupportedLocale.PT_BR, service.activeLocale());
+        assertEquals(SupportedLocale.EN_US, service.activeLocale());
         assertFalse(service.canonicalKeys().isEmpty());
 
         for (SupportedLocale locale : SupportedLocale.values()) {
@@ -139,6 +139,7 @@ class YamlTranslationServiceTest {
         assertFalse(validation.valid());
 
         // Translations still work safely using bundled pt-BR defaults.
+        service.setActiveLocale(SupportedLocale.PT_BR);
         assertEquals("===== Ajuda do BetterLANBroadcasterX =====", service.translate("command.help.title"));
     }
 }
