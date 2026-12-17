@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.2.0-0EA5E9?style=flat-square" alt="Version 2.2.0" />
+  <img src="https://img.shields.io/badge/Version-2.3.0-0EA5E9?style=flat-square" alt="Version 2.3.0" />
   <img src="https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17+" />
   <img src="https://img.shields.io/badge/Gradle-9.9.4-02303A?style=flat-square&logo=gradle&logoColor=white" alt="Gradle 9.9.4" />
   <img src="https://img.shields.io/badge/Artifacts-6%20Platforms-8B5CF6?style=flat-square" alt="6 Platform Artifacts" />
@@ -33,13 +33,14 @@
 
 Utilizando UDP Multicast IPv4, o BLBX permite que clientes Minecraft compatíveis na mesma rede local encontrem automaticamente um servidor na tela de **Multiplayer**, sem precisar inserir manualmente seu endereço IP ou sua porta.
 
-Desde a versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-2.2.0.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
+Desde a versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-2.3.0.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
 
 ### Principais características
 
 - **Artefato unificado para o ecossistema Bukkit:** um único JAR atende Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia (experimental), com detecção automática de ambiente e isolamento de bytecode verificado em build.
 - **Suporte dedicado a proxies e Sponge:** artefatos independentes para Velocity, BungeeCord/Waterfall e SpongeAPI 10.
 - **Mods para Fabric e NeoForge:** mesmos recursos em servidores dedicados com Minecraft 26.1 ou mais novo. Os jogadores não precisam instalar nada.
+- **Diagnóstico com `/blb doctor`:** confere o que pode impedir o servidor de aparecer na tela **Multiplayer** (transmissão, interfaces de rede, porta e configurações) e diz como resolver, sem pausar a transmissão.
 - **Aviso de atualização:** o console e os administradores são avisados quando sai uma versão nova no Modrinth para o Minecraft do servidor. Nada é baixado automaticamente.
 - **Protocolo nativo:** 100% compatível com o mecanismo de descoberta LAN do Minecraft (`224.0.2.60:4445`).
 - **Arquitetura modular:** núcleo compartilhado (`blbx-core`) sem nenhuma dependência de APIs Minecraft.
@@ -55,14 +56,14 @@ Escolha o arquivo correspondente ao ecossistema do seu servidor ou proxy:
 
 | Seu servidor / proxy | Artefato para download |
 | :--- | :--- |
-| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-2.2.0.jar` |
-| **Velocity** | `BetterLANBroadcasterX-Velocity-2.2.0.jar` |
-| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-Bungee-2.2.0.jar` |
-| **Sponge** | `BetterLANBroadcasterX-Sponge-2.2.0.jar` |
-| **Fabric** (requer Fabric API) | `BetterLANBroadcasterX-Fabric-2.2.0.jar` |
-| **NeoForge** | `BetterLANBroadcasterX-NeoForge-2.2.0.jar` |
+| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-2.3.0.jar` |
+| **Velocity** | `BetterLANBroadcasterX-Velocity-2.3.0.jar` |
+| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-Bungee-2.3.0.jar` |
+| **Sponge** | `BetterLANBroadcasterX-Sponge-2.3.0.jar` |
+| **Fabric** (requer Fabric API) | `BetterLANBroadcasterX-Fabric-2.3.0.jar` |
+| **NeoForge** | `BetterLANBroadcasterX-NeoForge-2.3.0.jar` |
 
-> **Biblioteca interna (apenas para desenvolvedores):** `blbx-core-2.2.0.jar` já é empacotado automaticamente dentro de cada JAR de plataforma (com `BoostedYAML` relocado em `com.betterlanbroadcasterx.libs.boostedyaml`). Usuários finais **não** devem instalar `blbx-core`.
+> **Biblioteca interna (apenas para desenvolvedores):** `blbx-core-2.3.0.jar` já é empacotado automaticamente dentro de cada JAR de plataforma (com `BoostedYAML` relocado em `com.betterlanbroadcasterx.libs.boostedyaml`). Usuários finais **não** devem instalar `blbx-core`.
 
 ---
 
@@ -122,21 +123,21 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 
 | Plataforma | API / versão de referência | Java mínimo | Artefato | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` e `26.2` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real |
-| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real (`1.21.11`) |
-| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real (`1.21.11`) |
-| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real (`1.21.11`) |
-| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | **Experimental** (homologação inicial em `1.21.11`) |
-| **Velocity** | `velocity-api:3.4.0`; testado em `4.1.0-SNAPSHOT` | 17 / 21 | `BetterLANBroadcasterX-Velocity-2.2.0.jar` | Testado em servidor real |
-| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.2.0.jar` | Testado em servidor real (`26.1`) |
-| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.2.0.jar` | Legado (EOL pela PaperMC) |
-| **Sponge** | `spongeapi:10.0.0` (Minecraft `1.19.4+`) | 17 / 21 | `BetterLANBroadcasterX-Sponge-2.2.0.jar` | Testado em servidor real (`1.21.10`) |
-| **Fabric** | Fabric Loader `0.18+`, Fabric API, Minecraft `26.1+` | 25 | `BetterLANBroadcasterX-Fabric-2.2.0.jar` | Testado em servidor real (`26.1.2`, `26.2`, `26.3` e `26.4`) |
-| **NeoForge** | NeoForge `26.1+` | 25 | `BetterLANBroadcasterX-NeoForge-2.2.0.jar` | Testado em servidor real (`26.1.2`, `26.2`, `26.3` e `26.4` beta) |
+| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` e `26.2` | 17 / 21 | `BetterLANBroadcasterX-2.3.0.jar` | Testado em servidor real |
+| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.3.0.jar` | Testado em servidor real (`1.21.11`) |
+| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-2.3.0.jar` | Testado em servidor real (`1.21.11`) |
+| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.3.0.jar` | Testado em servidor real (`1.21.11`) |
+| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-2.3.0.jar` | **Experimental** (homologação inicial em `1.21.11`) |
+| **Velocity** | `velocity-api:3.4.0`; testado em `4.1.0-SNAPSHOT` | 17 / 21 | `BetterLANBroadcasterX-Velocity-2.3.0.jar` | Testado em servidor real |
+| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.3.0.jar` | Testado em servidor real (`26.1`) |
+| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.3.0.jar` | Legado (EOL pela PaperMC) |
+| **Sponge** | `spongeapi:10.0.0` (Minecraft `1.19.4+`) | 17 / 21 | `BetterLANBroadcasterX-Sponge-2.3.0.jar` | Testado em servidor real (`1.21.10`) |
+| **Fabric** | Fabric Loader `0.18+`, Fabric API, Minecraft `26.1+` | 25 | `BetterLANBroadcasterX-Fabric-2.3.0.jar` | Testado em servidor real (`26.1.2`, `26.2`, `26.3` e `26.4`) |
+| **NeoForge** | NeoForge `26.1+` | 25 | `BetterLANBroadcasterX-NeoForge-2.3.0.jar` | Testado em servidor real (`26.1.2`, `26.2`, `26.3` e `26.4` beta) |
 
 ### Status do suporte ao Folia
 
-- O artefato unificado `BetterLANBroadcasterX-2.2.0.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
+- O artefato unificado `BetterLANBroadcasterX-2.3.0.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
 - Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado em tempo de execução, o BLBX ativa automaticamente `FoliaRegionScheduler`:
   - **Nunca** invoca `Server.getScheduler()` (`BukkitScheduler`), falhando explicitamente caso os schedulers regionais estejam indisponíveis.
   - Operações de jogador, mensagens e abertura/fechamento de inventário são encaminhadas via `EntityScheduler` (`player.getScheduler()`).
@@ -162,6 +163,8 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 4. Pronto: a transmissão já começa ligada e o servidor aparece na tela **Multiplayer** da rede local. Para desligar, use `/blb stop`.
 
 > **Atualizando da 2.1.0 ou anterior?** Seu `config.yml` é mantido. Se ele tiver `broadcast-enabled: false`, execute `/blb start` uma vez.
+>
+> **Vindo da 1.x no Velocity?** Na primeira vez que a 2.3.0 liga, ela importa as configurações de `plugins/betterlanbroadcaster/config.yml`. Apague o JAR antigo para o servidor não ser anunciado duas vezes.
 
 O passo a passo de cada plataforma, todas as opções do `config.yml` e a solução de problemas estão na [wiki](https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki/In%C3%ADcio).
 
@@ -177,9 +180,15 @@ O passo a passo de cada plataforma, todas as opções do `config.yml` e a soluç
 | `/blb start` | Inicia o broadcast LAN e persiste `broadcast-enabled: true` |
 | `/blb stop` | Encerra o broadcast LAN, libera sockets e persiste `broadcast-enabled: false` |
 | `/blb status` | Mostra estado, porta anunciada, multicast, TTL, interfaces ativas e estatísticas |
-| `/blb interfaces` | Lista interfaces IPv4 elegíveis, selecionadas, excluídas e eventuais erros |
+| `/blb doctor` | Descobre por que o servidor não aparece na rede local e diz como resolver |
+| `/blb interfaces [all]` | Lista as interfaces em uso, disponíveis e excluídas; `all` mostra também as que não podem ser usadas |
 | `/blb reload` | Recarrega e valida `config.yml` e traduções sem corromper arquivos inválidos |
 | `/blb info` | Exibe versão, protocolo, plataforma e idioma ativo |
+| `/blb setmotd <texto>` | Muda o MOTD (aceita `{online}`, `{max}` e cores `&`) |
+| `/blb setport <porta\|auto>` | Muda a porta anunciada |
+| `/blb setdelay <ms>` | Muda o intervalo entre os anúncios |
+| `/blb setinterface <nome\|IP\|auto>` | Escolhe a interface de rede |
+| `/blb debug [on\|off]` | Mostra ou muda os logs de depuração |
 
 ---
 

@@ -1,14 +1,14 @@
-# Arquitetura do BetterLANBroadcasterX (BLBX 2.2)
+# Arquitetura do BetterLANBroadcasterX (BLBX 2.3)
 
-Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.2.0)**, estruturada em **7 módulos Gradle** (`blbx-core` + 6 adaptadores de plataforma) que produzem **6 artefatos distributáveis**. Todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) usa um único JAR.
+Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.3.0)**, estruturada em **7 módulos Gradle** (`blbx-core` + 6 adaptadores de plataforma) que produzem **6 artefatos distributáveis**. Todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) usa um único JAR.
 
 ---
 
-## 1. Visão Geral dos Módulos (BLBX 2.2 — 7 Módulos)
+## 1. Visão Geral dos Módulos (BLBX 2.3 — 7 Módulos)
 
 ```text
 BetterLANBroadcasterX/
-├── build.gradle.kts                  # Convenções globais, versão 2.2.0, Java 17 nos plugins e 25 nos mods, builds reproduzíveis, JUnit 5
+├── build.gradle.kts                  # Convenções globais, versão 2.3.0, Java 17 nos plugins e 25 nos mods, builds reproduzíveis, JUnit 5
 ├── settings.gradle.kts               # 7 submódulos: core, bukkit, velocity, bungeecord, sponge, fabric, neoforge
 ├── .github/workflows/ci.yml          # CI: build com Java 25, testes dos plugins em Java 17 e 21, verificadores de artefatos e upload de JARs
 ├── gradle/
@@ -60,13 +60,13 @@ BetterLANBroadcasterX/
 
 | Módulo | Depende de | Artefato final |
 | :--- | :--- | :--- |
-| `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.2.0.jar` (biblioteca interna) |
-| `blbx-platform-bukkit` | `blbx-core`, `paper-api:1.20.4-R0.1-SNAPSHOT` (`compileOnly`) | `BetterLANBroadcasterX-2.2.0.jar` |
-| `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.2.0.jar` |
-| `blbx-platform-bungeecord` | `blbx-core`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.2.0.jar` |
-| `blbx-platform-sponge` | `blbx-core`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.2.0.jar` |
-| `blbx-platform-fabric` | `blbx-core`, `blbx-modded-common`, Minecraft `26.1.2`, Fabric API | `BetterLANBroadcasterX-Fabric-2.2.0.jar` |
-| `blbx-platform-neoforge` | `blbx-core`, `blbx-modded-common`, NeoForge `26.1.2.130` | `BetterLANBroadcasterX-NeoForge-2.2.0.jar` |
+| `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.3.0.jar` (biblioteca interna) |
+| `blbx-platform-bukkit` | `blbx-core`, `paper-api:1.20.4-R0.1-SNAPSHOT` (`compileOnly`) | `BetterLANBroadcasterX-2.3.0.jar` |
+| `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.3.0.jar` |
+| `blbx-platform-bungeecord` | `blbx-core`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.3.0.jar` |
+| `blbx-platform-sponge` | `blbx-core`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.3.0.jar` |
+| `blbx-platform-fabric` | `blbx-core`, `blbx-modded-common`, Minecraft `26.1.2`, Fabric API | `BetterLANBroadcasterX-Fabric-2.3.0.jar` |
+| `blbx-platform-neoforge` | `blbx-core`, `blbx-modded-common`, NeoForge `26.1.2.130` | `BetterLANBroadcasterX-NeoForge-2.3.0.jar` |
 
 Todos os 6 artefatos distributáveis relocam `dev.dejvokep.boostedyaml` → `com.betterlanbroadcasterx.libs.boostedyaml`, removem assinaturas e `META-INF/maven/**` + `META-INF/versions/*/module-info.class`, e são auditados automaticamente durante `./gradlew check`.
 
@@ -87,7 +87,7 @@ Na versão **2.1**, o módulo `:blbx-platform-paper` foi consolidado em `:blbx-p
    - Em servidores Bukkit/Spigot/CraftBukkit, nenhuma classe de `compat/paper` é carregada pela JVM; o plugin usa `BukkitMainThreadScheduler`, `LegacyBukkitMenuRenderer`, `LegacyBukkitChatListener`, `BukkitMessageDispatcher.legacy()` e `LegacyColorFormatter`.
    - Em servidores Paper/Purpur, o plugin ativa automaticamente `PaperAdventureMenuRenderer` (24-bit RGB), `PaperAsyncChatListener` (`AsyncChatEvent`), `PaperAdventureMessageDispatcher` e `PaperMiniMessageBridge`.
 4. **Verificação automática de constant pool em build (`VerifyBukkitArtifactTask`):**
-   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.2.0.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
+   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.3.0.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
 
 ---
 
@@ -121,3 +121,10 @@ Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado:
    - `reloadAll()` reconcilia também o estado `FAILED` quando `broadcast-enabled: false` e só recarrega traduções após validação bem-sucedida da configuração.
 4. **Persistência YAML atômica (`YamlConfigStore`):** BoostedYAML `1.3.8`, escrita via arquivo temporário irmão + `FileChannel.force(true)` + `ATOMIC_MOVE`, preservando comentários e jamais sobrescrevendo arquivos malformados.
 5. **Painel textual compartilhado (`TextControlPanelSessionManager`):** reutilizado de forma idêntica por **Velocity**, **BungeeCord/Waterfall** e **Sponge** (eliminando o antigo `VelocityPanelSessionManager` duplicado).
+
+### Diagnóstico (`/blb doctor`)
+
+- `core/diagnostics/LanDoctor` decide os achados a partir da configuração, do status do motor e das interfaces. Não conhece APIs de plataforma.
+- `LanProbe` isola a rede: `JvmLanProbe` escuta o grupo `224.0.2.60:4445` em cada interface ativa, sem enviar nada, e testa a porta anunciada em todas as interfaces ao mesmo tempo. Tudo é NIO não bloqueante, com limite de tempo e cancelamento quando o motor entra em `SHUTDOWN`.
+- `DefaultBlbxAdminService.runDoctor()` roda em uma thread própria (`BLBX-Doctor`), uma verificação por vez. **Nunca** use o `asyncExecutor`: é a mesma thread que envia os anúncios, e esperar nela calaria justamente o que está sendo verificado.
+- Uma segunda origem com o mesmo IP da máquina e a mesma porta anunciada indica outro anunciante: o BLBX usa uma única porta UDP por interface.
