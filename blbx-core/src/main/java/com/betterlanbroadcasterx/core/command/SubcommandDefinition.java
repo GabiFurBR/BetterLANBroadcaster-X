@@ -20,4 +20,9 @@ public record SubcommandDefinition(
         usageSuffix = usageSuffix == null ? name : usageSuffix;
         Objects.requireNonNull(descriptionKey, "descriptionKey must not be null");
     }
+
+    /** Whether the usage shows something after the name, such as {@code setport <port|auto>}. */
+    public boolean acceptsArguments() {
+        return !usageSuffix.equals(name);
+    }
 }

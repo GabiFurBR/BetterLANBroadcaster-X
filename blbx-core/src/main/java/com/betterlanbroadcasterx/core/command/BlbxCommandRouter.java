@@ -1,9 +1,15 @@
 package com.betterlanbroadcasterx.core.command;
 
 import com.betterlanbroadcasterx.core.BlbxIdentity;
+import com.betterlanbroadcasterx.core.admin.AdminOperationResult;
 import com.betterlanbroadcasterx.core.admin.BlbxAdminService;
 import com.betterlanbroadcasterx.core.admin.InterfaceDiagnostics;
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
+import com.betterlanbroadcasterx.core.config.ConfigValidator;
+import com.betterlanbroadcasterx.core.config.YamlConfigStore;
+import com.betterlanbroadcasterx.core.diagnostics.DoctorFinding;
+import com.betterlanbroadcasterx.core.diagnostics.DoctorReport;
+import com.betterlanbroadcasterx.core.diagnostics.DoctorSeverity;
 import com.betterlanbroadcasterx.core.i18n.SupportedLocale;
 import com.betterlanbroadcasterx.core.i18n.TranslationService;
 import com.betterlanbroadcasterx.core.lifecycle.BroadcasterState;
@@ -34,11 +40,12 @@ public final class BlbxCommandRouter {
 
     public static final List<String> COMMAND_ROOTS = List.of("blb", "blbx", "betterlanbroadcaster");
 
-    /** Every subcommand name, for platforms that must declare their command tree before startup. */
-    public static final List<String> SUBCOMMAND_NAMES = List.copyOf(registerSubcommands().keySet());
+    /** Every subcommand, for platforms that must declare their command tree before startup. */
+    public static final List<SubcommandDefinition> SUBCOMMANDS = List.copyOf(registerSubcommands().values());
 
     private static final String HEADER_RULE = BlbxPalette.BRAND_SECONDARY.legacyCode() + "╰────────────────────────────────────────";
     private static final String RAIL = BlbxPalette.BRAND_SECONDARY.legacyCode() + "│ ";
+    private static final String SHOW_ALL = "all";
 
     private final BlbxAdminService adminService;
     private final TranslationService translationService;
@@ -114,28 +121,48 @@ public final class BlbxCommandRouter {
         return switch (subcommand) {
             case "help" -> args.size() == 1
                     ? CompletableFuture.completedFuture(executeHelp(sender, context.rootLabel()))
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " help"));
+                    : invalidUsage(sender, context, subcommand);
             case "menu" -> args.size() == 1
                     ? executeMenu(sender, context.rootLabel())
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " menu"));
+                    : invalidUsage(sender, context, subcommand);
             case "start" -> args.size() == 1
                     ? executeStart(sender)
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " start"));
+                    : invalidUsage(sender, context, subcommand);
             case "stop" -> args.size() == 1
                     ? executeStop(sender)
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " stop"));
+                    : invalidUsage(sender, context, subcommand);
             case "status" -> args.size() == 1
                     ? CompletableFuture.completedFuture(executeStatus(sender))
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " status"));
+                    : invalidUsage(sender, context, subcommand);
             case "reload" -> args.size() == 1
                     ? executeReload(sender)
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " reload"));
+                    : invalidUsage(sender, context, subcommand);
             case "info" -> args.size() == 1
                     ? CompletableFuture.completedFuture(executeInfo(sender))
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " info"));
-            case "interfaces" -> args.size() == 1
-                    ? executeInterfaces(sender)
-                    : CompletableFuture.completedFuture(invalidUsage(sender, "/" + context.rootLabel() + " interfaces"));
+                    : invalidUsage(sender, context, subcommand);
+            case "interfaces" -> args.size() == 1 || (args.size() == 2 && SHOW_ALL.equalsIgnoreCase(args.get(1)))
+                    ? executeInterfaces(sender, context.rootLabel(), args.size() == 2)
+                    : invalidUsage(sender, context, subcommand);
+            case "doctor" -> args.size() == 1
+                    ? executeDoctor(sender)
+                    : invalidUsage(sender, context, subcommand);
+            case "setmotd" -> args.size() > 1
+                    ? executeSetMotd(sender, joinFrom(args, 1))
+                    : invalidUsage(sender, context, subcommand);
+            case "setport" -> args.size() == 2
+                    ? reportChange(sender, adminService.updateConfig(
+                            YamlConfigStore.KEY_BROADCAST_PORT,
+                            builder -> builder.serverPort(ConfigValidator.parseServerPort(args.get(1)))))
+                    : invalidUsage(sender, context, subcommand);
+            case "setdelay" -> args.size() == 2
+                    ? reportChange(sender, adminService.updateConfig(
+                            YamlConfigStore.KEY_BROADCAST_DELAY_MS,
+                            builder -> builder.broadcastIntervalMs(ConfigValidator.parseIntervalMs(args.get(1)))))
+                    : invalidUsage(sender, context, subcommand);
+            case "setinterface" -> args.size() > 1
+                    ? reportChange(sender, adminService.selectInterface(joinFrom(args, 1)))
+                    : invalidUsage(sender, context, subcommand);
+            case "debug" -> executeDebug(sender, context);
             default -> {
                 String message = formatFeedback(
                         BlbxPalette.STATUS_ERROR,
@@ -176,7 +203,24 @@ public final class BlbxCommandRouter {
             }
             return List.copyOf(matches);
         }
+        if (args.size() == 2) {
+            return suggestValue(args.get(0).toLowerCase(Locale.ROOT), args.get(1));
+        }
         return List.of();
+    }
+
+    private List<String> suggestValue(String subcommand, String prefix) {
+        List<String> candidates = switch (subcommand) {
+            case "setinterface" -> suggestKnownInterfaces("");
+            case "setport" -> List.of(ConfigValidator.AUTO_VALUE);
+            case "interfaces" -> List.of(SHOW_ALL);
+            case "debug" -> List.of("on", "off");
+            default -> List.of();
+        };
+        String normalized = prefix.toLowerCase(Locale.ROOT);
+        return candidates.stream()
+                .filter(candidate -> candidate.toLowerCase(Locale.ROOT).startsWith(normalized))
+                .toList();
     }
 
     public List<String> suggestLocales(String prefix) {
@@ -211,9 +255,12 @@ public final class BlbxCommandRouter {
         List<String> lines = new ArrayList<>();
         lines.add(sectionHeader(stripBannerDecorators(translationService.translate("command.help.title"))));
 
-        appendHelpGroup(lines, "Control", label, List.of("menu", "start", "stop"));
-        appendHelpGroup(lines, "Monitoring", label, List.of("status", "interfaces", "info"));
-        appendHelpGroup(lines, "Administration", label, List.of("reload", "help"));
+        appendHelpGroup(lines, "command.help.group_control", label, List.of("menu", "start", "stop"));
+        appendHelpGroup(lines, "command.help.group_monitoring", label,
+                List.of("doctor", "status", "interfaces", "info"));
+        appendHelpGroup(lines, "command.help.group_settings", label,
+                List.of("setmotd", "setport", "setdelay", "setinterface", "debug"));
+        appendHelpGroup(lines, "command.help.group_administration", label, List.of("reload", "help"));
 
         lines.add(BlbxPalette.BRAND_SECONDARY.legacyCode() + "╰─ "
                 + BlbxPalette.TEXT_MUTED.legacyCode() + BlbxIdentity.SLOGAN);
@@ -221,8 +268,9 @@ public final class BlbxCommandRouter {
         return new CommandExecutionResult(CommandExecutionResult.Status.SUCCESS, "command.help.title", lines);
     }
 
-    private void appendHelpGroup(List<String> lines, String groupName, String label, List<String> names) {
-        lines.add(RAIL + BlbxPalette.BRAND_SECONDARY.legacyCode() + BlbxPalette.LEGACY_BOLD + groupName);
+    private void appendHelpGroup(List<String> lines, String groupKey, String label, List<String> names) {
+        lines.add(RAIL + BlbxPalette.BRAND_SECONDARY.legacyCode() + BlbxPalette.LEGACY_BOLD
+                + translationService.translate(groupKey));
         for (String name : names) {
             SubcommandDefinition def = subcommands.get(name);
             if (def == null) {
@@ -467,73 +515,202 @@ public final class BlbxCommandRouter {
         return new CommandExecutionResult(CommandExecutionResult.Status.SUCCESS, "command.info.title", lines);
     }
 
-    private CompletableFuture<CommandExecutionResult> executeInterfaces(CommandSender sender) {
+    /**
+     * Lists the interfaces that matter first. Adapters that cannot be used are only counted, because
+     * Windows reports dozens of internal ones that would push the useful ones out of the chat.
+     */
+    private CompletableFuture<CommandExecutionResult> executeInterfaces(
+            CommandSender sender,
+            String label,
+            boolean showAll
+    ) {
         return adminService.inspectInterfaces().thenApply(result -> {
             if (!result.success() || result.value() == null) {
-                String errorMsg = formatFeedback(BlbxPalette.STATUS_ERROR, "✖", result.messageKey(), result.messageArgs());
-                sender.sendMessage(errorMsg);
-                return new CommandExecutionResult(
-                        CommandExecutionResult.Status.FAILURE,
-                        result.messageKey(),
-                        List.of(errorMsg)
-                );
+                return reportFailure(sender, result);
             }
 
             InterfaceDiagnostics diag = result.value();
-            List<String> lines = new ArrayList<>();
-            lines.add(sectionHeader(stripBannerDecorators(translationService.translate("command.interfaces.title"))));
-
-            if (diag.discovered().isEmpty()) {
-                lines.add(RAIL + BlbxPalette.STATUS_WARNING.legacyCode() + "▲ "
-                        + translationService.translate("command.interfaces.empty"));
-            } else {
-                for (NetworkInterfaceDescriptor nic : diag.discovered()) {
-                    String tagKey;
-                    BlbxPalette tagColor;
-                    String glyph;
-                    if (diag.selected().contains(nic)) {
-                        tagKey = "command.interfaces.tag_selected";
-                        tagColor = BlbxPalette.STATUS_SUCCESS;
-                        glyph = "●";
-                    } else if (diag.excluded().contains(nic)) {
-                        tagKey = "command.interfaces.tag_excluded";
-                        tagColor = BlbxPalette.STATUS_ERROR;
-                        glyph = "✖";
-                    } else if (!nic.isMulticastEligible()) {
-                        tagKey = "command.interfaces.tag_ineligible";
-                        tagColor = BlbxPalette.BRAND_DEEP;
-                        glyph = "○";
-                    } else {
-                        tagKey = "command.interfaces.tag_available";
-                        tagColor = BlbxPalette.BRAND_PRIMARY;
-                        glyph = "○";
-                    }
-
-                    String coloredTag = tagColor.legacyCode() + glyph + " " + translationService.translate(tagKey);
-                    String entry = translationService.translate(
-                            "command.interfaces.entry",
-                            Map.of(
-                                    "display", BlbxPalette.TEXT_PRIMARY.legacyCode() + nic.displayName() + BlbxPalette.TEXT_MUTED.legacyCode(),
-                                    "name", BlbxPalette.BRAND_PRIMARY.legacyCode() + nic.name() + BlbxPalette.TEXT_MUTED.legacyCode(),
-                                    "ipv4", BlbxPalette.BRAND_ACCENT.legacyCode()
-                                            + nic.primaryIpv4().orElse(translationService.translate("common.none"))
-                                            + BlbxPalette.TEXT_MUTED.legacyCode(),
-                                    "tag", coloredTag
-                            )
-                    );
-                    lines.add(RAIL + BlbxPalette.TEXT_MUTED.legacyCode() + entry);
+            String configured = adminService.currentConfig().networkInterface();
+            List<String> selected = new ArrayList<>();
+            List<String> available = new ArrayList<>();
+            List<String> excluded = new ArrayList<>();
+            List<String> unusable = new ArrayList<>();
+            int hidden = 0;
+            for (NetworkInterfaceDescriptor nic : diag.discovered()) {
+                if (diag.selected().contains(nic)) {
+                    selected.add(interfaceLine(nic, "command.interfaces.tag_selected", BlbxPalette.STATUS_SUCCESS, "●"));
+                } else if (diag.excluded().contains(nic)) {
+                    excluded.add(interfaceLine(nic, "command.interfaces.tag_excluded", BlbxPalette.STATUS_ERROR, "✖"));
+                } else if (nic.isMulticastEligible()) {
+                    available.add(interfaceLine(nic, "command.interfaces.tag_available", BlbxPalette.BRAND_PRIMARY, "○"));
+                } else if (showAll || nic.matchesSelector(configured)) {
+                    unusable.add(interfaceLine(nic, "command.interfaces.tag_ineligible", BlbxPalette.BRAND_DEEP, "○"));
+                } else {
+                    hidden++;
                 }
             }
 
+            List<String> lines = new ArrayList<>();
+            lines.add(sectionHeader(stripBannerDecorators(translationService.translate("command.interfaces.title"))));
+            lines.addAll(selected);
+            lines.addAll(available);
+            lines.addAll(excluded);
+            lines.addAll(unusable);
+            if (diag.discovered().isEmpty()) {
+                lines.add(RAIL + BlbxPalette.STATUS_WARNING.legacyCode() + "▲ "
+                        + translationService.translate("command.interfaces.empty"));
+            }
             if (diag.hasSelectionError()) {
                 lines.add(RAIL + BlbxPalette.STATUS_WARNING.legacyCode() + "▲ "
                         + translationService.translate("command.interfaces.selection_error", Map.of("error", diag.selectionError())));
+            }
+            if (hidden > 0) {
+                lines.add(RAIL + BlbxPalette.TEXT_MUTED.legacyCode() + translationService.translate(
+                        "command.interfaces.hidden",
+                        Map.of("count", Integer.toString(hidden), "label", label)
+                ));
             }
 
             lines.add(HEADER_RULE);
             sendAll(sender, lines);
             return new CommandExecutionResult(CommandExecutionResult.Status.SUCCESS, "command.interfaces.title", lines);
         });
+    }
+
+    private String interfaceLine(NetworkInterfaceDescriptor nic, String tagKey, BlbxPalette tagColor, String glyph) {
+        return RAIL + BlbxPalette.TEXT_MUTED.legacyCode() + translationService.translate(
+                "command.interfaces.entry",
+                Map.of(
+                        "display", BlbxPalette.TEXT_PRIMARY.legacyCode() + nic.displayName() + BlbxPalette.TEXT_MUTED.legacyCode(),
+                        "name", BlbxPalette.BRAND_PRIMARY.legacyCode() + nic.name() + BlbxPalette.TEXT_MUTED.legacyCode(),
+                        "ipv4", BlbxPalette.BRAND_ACCENT.legacyCode()
+                                + nic.primaryIpv4().orElse(translationService.translate("common.none"))
+                                + BlbxPalette.TEXT_MUTED.legacyCode(),
+                        "tag", tagColor.legacyCode() + glyph + " " + translationService.translate(tagKey)
+                )
+        );
+    }
+
+    private CompletableFuture<CommandExecutionResult> executeDoctor(CommandSender sender) {
+        CompletableFuture<AdminOperationResult<DoctorReport>> check = adminService.runDoctor();
+        if (!check.isDone()) {
+            sender.sendMessage(formatFeedback(BlbxPalette.BRAND_PRIMARY, "›", "command.doctor.checking", Map.of()));
+        }
+        return check.thenApply(result -> {
+            if (!result.success()) {
+                return reportFailure(sender, result);
+            }
+
+            DoctorReport report = result.value();
+            List<String> lines = new ArrayList<>();
+            lines.add(sectionHeader(stripBannerDecorators(translationService.translate("command.doctor.title"))));
+            for (DoctorFinding finding : report.findings()) {
+                lines.add(RAIL + severityBadge(finding.severity()) + BlbxPalette.TEXT_PRIMARY.legacyCode()
+                        + translationService.translate(finding.messageKey(), finding.messageArgs()));
+                if (finding.hasSolution()) {
+                    lines.add(RAIL + "   " + BlbxPalette.BRAND_PRIMARY.legacyCode() + "› "
+                            + translationService.translate(finding.solutionKey()));
+                }
+            }
+            lines.add(RAIL + doctorSummary(report));
+            lines.add(HEADER_RULE);
+            sendAll(sender, lines);
+            return new CommandExecutionResult(CommandExecutionResult.Status.SUCCESS, "command.doctor.title", lines);
+        });
+    }
+
+    private String doctorSummary(DoctorReport report) {
+        int problems = report.count(DoctorSeverity.PROBLEM);
+        int warnings = report.count(DoctorSeverity.WARNING);
+        if (problems > 0) {
+            return BlbxPalette.STATUS_ERROR.legacyCode() + BlbxPalette.LEGACY_BOLD + translationService.translate(
+                    "command.doctor.result_problems", Map.of("count", Integer.toString(problems)));
+        }
+        if (warnings > 0) {
+            return BlbxPalette.STATUS_WARNING.legacyCode() + BlbxPalette.LEGACY_BOLD + translationService.translate(
+                    "command.doctor.result_warnings", Map.of("count", Integer.toString(warnings)));
+        }
+        return BlbxPalette.STATUS_SUCCESS.legacyCode() + BlbxPalette.LEGACY_BOLD
+                + translationService.translate("command.doctor.result_ok");
+    }
+
+    private static String severityBadge(DoctorSeverity severity) {
+        return switch (severity) {
+            case OK -> BlbxPalette.STATUS_SUCCESS.legacyCode() + "● ";
+            case INFO -> BlbxPalette.TEXT_MUTED.legacyCode() + "○ ";
+            case WARNING -> BlbxPalette.STATUS_WARNING.legacyCode() + "▲ ";
+            case PROBLEM -> BlbxPalette.STATUS_ERROR.legacyCode() + "✖ ";
+        };
+    }
+
+    private CompletableFuture<CommandExecutionResult> executeSetMotd(CommandSender sender, String motd) {
+        return reportChange(sender, adminService.updateConfig(YamlConfigStore.KEY_MOTD, builder -> builder.motd(motd)))
+                .thenApply(result -> {
+                    if (result.status() == CommandExecutionResult.Status.SUCCESS) {
+                        sender.sendMessage(formatFeedback(
+                                BlbxPalette.BRAND_PRIMARY, "›", "command.setmotd.client_note", Map.of()));
+                    }
+                    return result;
+                });
+    }
+
+    private CompletableFuture<CommandExecutionResult> executeDebug(CommandSender sender, CommandContext context) {
+        List<String> args = context.arguments();
+        if (args.size() == 1) {
+            String state = translationService.translate(
+                    adminService.currentConfig().debug() ? "common.enabled" : "common.disabled");
+            String message = formatFeedback(
+                    BlbxPalette.BRAND_PRIMARY, "›", "command.debug.current", Map.of("state", state));
+            sender.sendMessage(message);
+            return CompletableFuture.completedFuture(new CommandExecutionResult(
+                    CommandExecutionResult.Status.SUCCESS,
+                    "command.debug.current",
+                    List.of(message)
+            ));
+        }
+        String value = args.get(1).toLowerCase(Locale.ROOT);
+        boolean enable = value.equals("on") || value.equals("true");
+        if (args.size() > 2 || (!enable && !value.equals("off") && !value.equals("false"))) {
+            return invalidUsage(sender, context, "debug");
+        }
+        return reportChange(sender, adminService.updateConfig(
+                YamlConfigStore.KEY_DEBUG, builder -> builder.debug(enable)));
+    }
+
+    private CompletableFuture<CommandExecutionResult> reportChange(
+            CommandSender sender,
+            CompletableFuture<AdminOperationResult<BroadcastConfig>> change
+    ) {
+        return change.thenApply(result -> {
+            if (!result.success()) {
+                return reportFailure(sender, result);
+            }
+            String message = formatFeedback(
+                    BlbxPalette.STATUS_SUCCESS, "●", result.messageKey(), result.messageArgs());
+            sender.sendMessage(message);
+            return new CommandExecutionResult(
+                    CommandExecutionResult.Status.SUCCESS, result.messageKey(), List.of(message));
+        });
+    }
+
+    private CommandExecutionResult reportFailure(CommandSender sender, AdminOperationResult<?> result) {
+        String message = formatFeedback(BlbxPalette.STATUS_ERROR, "✖", result.messageKey(), result.messageArgs());
+        sender.sendMessage(message);
+        return new CommandExecutionResult(
+                CommandExecutionResult.Status.FAILURE, result.messageKey(), List.of(message));
+    }
+
+    private static String joinFrom(List<String> args, int start) {
+        return String.join(" ", args.subList(start, args.size()));
+    }
+
+    private CompletableFuture<CommandExecutionResult> invalidUsage(
+            CommandSender sender,
+            CommandContext context,
+            String subcommand
+    ) {
+        String usage = "/" + context.rootLabel() + " " + subcommands.get(subcommand).usageSuffix();
+        return CompletableFuture.completedFuture(invalidUsage(sender, usage));
     }
 
     private CommandExecutionResult invalidUsage(CommandSender sender, String usage) {
@@ -626,7 +803,13 @@ public final class BlbxCommandRouter {
         map.put("status", new SubcommandDefinition("status", perm, "status", "command.help.desc_status"));
         map.put("reload", new SubcommandDefinition("reload", perm, "reload", "command.help.desc_reload"));
         map.put("info", new SubcommandDefinition("info", perm, "info", "command.help.desc_info"));
-        map.put("interfaces", new SubcommandDefinition("interfaces", perm, "interfaces", "command.help.desc_interfaces"));
+        map.put("interfaces", new SubcommandDefinition("interfaces", perm, "interfaces [all]", "command.help.desc_interfaces"));
+        map.put("doctor", new SubcommandDefinition("doctor", perm, "doctor", "command.help.desc_doctor"));
+        map.put("setmotd", new SubcommandDefinition("setmotd", perm, "setmotd <text>", "command.help.desc_setmotd"));
+        map.put("setport", new SubcommandDefinition("setport", perm, "setport <port|auto>", "command.help.desc_setport"));
+        map.put("setdelay", new SubcommandDefinition("setdelay", perm, "setdelay <ms>", "command.help.desc_setdelay"));
+        map.put("setinterface", new SubcommandDefinition("setinterface", perm, "setinterface <name|IP|auto>", "command.help.desc_setinterface"));
+        map.put("debug", new SubcommandDefinition("debug", perm, "debug [on|off]", "command.help.desc_debug"));
         return Collections.unmodifiableMap(map);
     }
 }

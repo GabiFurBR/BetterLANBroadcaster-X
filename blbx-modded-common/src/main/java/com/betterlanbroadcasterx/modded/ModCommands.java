@@ -2,6 +2,7 @@ package com.betterlanbroadcasterx.modded;
 
 import com.betterlanbroadcasterx.core.BlbxIdentity;
 import com.betterlanbroadcasterx.core.command.BlbxCommandRouter;
+import com.betterlanbroadcasterx.core.command.SubcommandDefinition;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -20,7 +21,7 @@ import java.util.function.Supplier;
  */
 final class ModCommands {
 
-    private static final String MENU_ACTION = "action";
+    private static final String ARGUMENTS = "arguments";
 
     private ModCommands() {
     }
@@ -45,15 +46,17 @@ final class ModCommands {
     ) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(label)
                 .executes(context -> execute(runtime.get(), context.getSource(), label, ""));
-        for (String subcommand : BlbxCommandRouter.SUBCOMMAND_NAMES) {
+        for (SubcommandDefinition definition : BlbxCommandRouter.SUBCOMMANDS) {
+            String subcommand = definition.name();
             LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal(subcommand)
                     .executes(context -> execute(runtime.get(), context.getSource(), label, subcommand));
-            if (subcommand.equals("menu")) {
-                node.then(Commands.argument(MENU_ACTION, greedyString()).executes(context -> execute(
+            // The buttons of the chat menu run "/blb menu <action>", which is not part of the documented usage.
+            if (definition.acceptsArguments() || subcommand.equals("menu")) {
+                node.then(Commands.argument(ARGUMENTS, greedyString()).executes(context -> execute(
                         runtime.get(),
                         context.getSource(),
                         label,
-                        subcommand + " " + context.getArgument(MENU_ACTION, String.class)
+                        subcommand + " " + context.getArgument(ARGUMENTS, String.class)
                 )));
             }
             root.then(node);

@@ -2,6 +2,8 @@ package com.betterlanbroadcasterx.core.admin;
 
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
 import com.betterlanbroadcasterx.core.config.YamlConfigStore;
+import com.betterlanbroadcasterx.core.diagnostics.DoctorReport;
+import com.betterlanbroadcasterx.core.diagnostics.LanProbe;
 import com.betterlanbroadcasterx.core.i18n.SupportedLocale;
 import com.betterlanbroadcasterx.core.i18n.YamlTranslationService;
 import com.betterlanbroadcasterx.core.lifecycle.BroadcasterState;
@@ -25,7 +27,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -222,6 +228,36 @@ class DefaultBlbxAdminServiceTest {
         assertFalse(fixture.configStore.reload().broadcastEnabled());
     }
 
+    @Test
+    @DisplayName("An unknown interface is rejected even while the broadcast is off and cannot tell")
+    void rejectsUnknownInterfaceWhileBroadcastIsOff() throws IOException {
+        Fixture fixture = createFixture(BroadcastConfig.builder().broadcastEnabled(false).build());
+
+        assertEquals("network.interface_not_found", fixture.admin.selectInterface("missing99").join().messageKey());
+        assertEquals("auto", fixture.configStore.reload().networkInterface());
+        assertTrue(fixture.admin.selectInterface("eth0").join().success());
+        assertTrue(fixture.admin.selectInterface("auto").join().success());
+        assertEquals("auto", fixture.configStore.reload().networkInterface());
+    }
+
+    @Test
+    @DisplayName("The doctor waits on its own thread, one check at a time, while commands keep working")
+    void doctorNeverBlocksTheBroadcastThread() throws IOException {
+        Fixture fixture = createFixture(BroadcastConfig.defaults());
+        fixture.admin.startBroadcasting().join();
+
+        // The fixture runs asynchronous work on the calling thread, so waiting there would hang this test.
+        CompletableFuture<AdminOperationResult<DoctorReport>> first = fixture.admin.runDoctor();
+        assertFalse(first.isDone());
+        assertEquals("command.doctor.already_running", fixture.admin.runDoctor().join().messageKey());
+        assertTrue(fixture.admin.updateConfig("motd", b -> b.motd("Still working")).join().success());
+
+        fixture.probe.gate.countDown();
+        assertTrue(first.join().success());
+        assertEquals("BLBX-Doctor", fixture.probe.thread);
+        assertTrue(fixture.admin.runDoctor().join().success());
+    }
+
     private Fixture createFixture(BroadcastConfig initialConfig) throws IOException {
         Path configFile = tempDir.resolve("config.yml");
         YamlConfigStore store = new YamlConfigStore(configFile, Runnable::run);
@@ -312,6 +348,7 @@ class DefaultBlbxAdminServiceTest {
                 TimeUnit.SECONDS.toNanos(5)
         );
 
+        GatedProbe probe = new GatedProbe();
         DefaultBlbxAdminService admin = new DefaultBlbxAdminService(
                 engine,
                 store,
@@ -321,10 +358,34 @@ class DefaultBlbxAdminServiceTest {
                 BlbxLogger.noop(),
                 Runnable::run,
                 initialConfig,
-                "2.1.0"
+                "2.1.0",
+                probe
         );
 
-        return new Fixture(configFile, store, translations, engine, admin);
+        return new Fixture(configFile, store, translations, engine, admin, probe);
+    }
+
+    /** Waits until the test opens the gate, as a real check waits for the network. */
+    private static final class GatedProbe implements LanProbe {
+        private final CountDownLatch gate = new CountDownLatch(1);
+        private volatile String thread;
+
+        @Override
+        public Capture listen(List<NetworkInterfaceDescriptor> interfaces, int advertisedPort, Duration duration)
+                throws IOException {
+            thread = Thread.currentThread().getName();
+            try {
+                gate.await();
+            } catch (InterruptedException exception) {
+                throw new IOException(exception);
+            }
+            return new Capture(Set.of(), Set.of());
+        }
+
+        @Override
+        public Set<String> reachableHosts(Collection<String> hosts, int port, Duration timeout) {
+            return Set.of();
+        }
     }
 
     private record Fixture(
@@ -332,7 +393,8 @@ class DefaultBlbxAdminServiceTest {
             YamlConfigStore configStore,
             YamlTranslationService translations,
             LanBroadcastEngine engine,
-            DefaultBlbxAdminService admin
+            DefaultBlbxAdminService admin,
+            GatedProbe probe
     ) {
     }
 }

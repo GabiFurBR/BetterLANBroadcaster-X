@@ -1,6 +1,7 @@
 package com.betterlanbroadcasterx.core.admin;
 
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
+import com.betterlanbroadcasterx.core.diagnostics.DoctorReport;
 import com.betterlanbroadcasterx.core.i18n.SupportedLocale;
 import com.betterlanbroadcasterx.core.network.BroadcasterStatus;
 
@@ -47,4 +48,9 @@ public interface BlbxAdminService {
     CompletableFuture<AdminOperationResult<InterfaceDiagnostics>> inspectInterfaces();
 
     CompletableFuture<AdminOperationResult<AdminDiagnostics>> diagnostics();
+
+    /**
+     * Checks why the server may not appear on the LAN. Takes a few seconds, and only one check runs at a time.
+     */
+    CompletableFuture<AdminOperationResult<DoctorReport>> runDoctor();
 }

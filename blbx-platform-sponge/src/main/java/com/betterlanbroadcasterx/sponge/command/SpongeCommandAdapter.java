@@ -121,7 +121,7 @@ public final class SpongeCommandAdapter implements Command.Raw {
 
     @Override
     public Component usage(CommandCause cause) {
-        return Component.text("/blb <help|menu|start|stop|status|reload|info|interfaces>");
+        return Component.text("/blb <help|menu|start|stop|status|reload|info|interfaces|doctor|setmotd|setport|setdelay|setinterface|debug>");
     }
 
     static String[] splitArguments(String raw, boolean preserveTrailingEmpty) {

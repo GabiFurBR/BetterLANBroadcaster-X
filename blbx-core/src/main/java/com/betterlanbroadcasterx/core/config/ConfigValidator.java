@@ -50,6 +50,20 @@ public final class ConfigValidator {
     }
 
     /**
+     * Parses and validates an announcement interval typed by an administrator, in milliseconds.
+     */
+    public static long parseIntervalMs(String rawValue) {
+        long parsed;
+        try {
+            parsed = Long.parseLong(rawValue.trim());
+        } catch (NumberFormatException exception) {
+            throw new ConfigValidationException("Invalid interval value: '" + rawValue + "'.", exception);
+        }
+        validateIntervalMs(parsed);
+        return parsed;
+    }
+
+    /**
      * Validates the configured advertised server port ({@code 0} = auto-detect, {@code 1..65535} = explicit).
      */
     public static void validateServerPort(int port) {

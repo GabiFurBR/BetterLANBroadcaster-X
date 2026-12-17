@@ -4,6 +4,10 @@ import com.betterlanbroadcasterx.core.config.BroadcastConfig;
 import com.betterlanbroadcasterx.core.config.ConfigStore;
 import com.betterlanbroadcasterx.core.config.ConfigValidationException;
 import com.betterlanbroadcasterx.core.config.ConfigValidator;
+import com.betterlanbroadcasterx.core.diagnostics.DoctorReport;
+import com.betterlanbroadcasterx.core.diagnostics.JvmLanProbe;
+import com.betterlanbroadcasterx.core.diagnostics.LanDoctor;
+import com.betterlanbroadcasterx.core.diagnostics.LanProbe;
 import com.betterlanbroadcasterx.core.i18n.SupportedLocale;
 import com.betterlanbroadcasterx.core.i18n.TranslationReloadResult;
 import com.betterlanbroadcasterx.core.i18n.TranslationService;
@@ -26,6 +30,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -48,6 +53,8 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
     private final BlbxLogger logger;
     private final Executor asyncExecutor;
     private final String version;
+    private final LanDoctor doctor;
+    private final AtomicBoolean doctorRunning = new AtomicBoolean();
 
     private final AtomicReference<BroadcastConfig> currentConfigRef;
     private final AtomicReference<TranslationReloadResult> lastTranslationReloadRef = new AtomicReference<>();
@@ -88,6 +95,32 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             BroadcastConfig initialConfig,
             String version
     ) {
+        this(
+                lifecycle,
+                configStore,
+                interfaceProvider,
+                interfaceSelector,
+                translationService,
+                logger,
+                asyncExecutor,
+                initialConfig,
+                version,
+                new JvmLanProbe(logger, () -> lifecycle.state() == BroadcasterState.SHUTDOWN)
+        );
+    }
+
+    public DefaultBlbxAdminService(
+            BroadcasterLifecycle lifecycle,
+            ConfigStore configStore,
+            NetworkInterfaceProvider interfaceProvider,
+            NetworkInterfaceSelector interfaceSelector,
+            TranslationService translationService,
+            BlbxLogger logger,
+            Executor asyncExecutor,
+            BroadcastConfig initialConfig,
+            String version,
+            LanProbe lanProbe
+    ) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle must not be null");
         this.configStore = Objects.requireNonNull(configStore, "configStore must not be null");
         this.interfaceProvider = Objects.requireNonNull(interfaceProvider, "interfaceProvider must not be null");
@@ -102,6 +135,7 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             throw new IllegalArgumentException("version must not be null or blank.");
         }
         this.version = version.trim();
+        this.doctor = new LanDoctor(lanProbe, logger);
         syncLocaleFromConfig(initialConfig);
     }
 
@@ -337,7 +371,25 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
 
     @Override
     public CompletableFuture<AdminOperationResult<BroadcastConfig>> selectInterface(String selector) {
-        return updateConfig("network-interface", builder -> builder.networkInterface(selector));
+        if (selector == null || ConfigValidator.AUTO_VALUE.equalsIgnoreCase(selector.trim())) {
+            return updateConfig("network-interface", builder -> builder.networkInterface(ConfigValidator.AUTO_VALUE));
+        }
+        // While the network is down the engine accepts any name and keeps retrying, so check it here.
+        return inspectInterfaces().thenCompose(result -> {
+            if (!result.success()) {
+                return CompletableFuture.completedFuture(
+                        AdminOperationResult.failure(result.messageKey(), result.messageArgs(), result.errorDetail())
+                );
+            }
+            if (result.value().discovered().stream().noneMatch(nic -> nic.matchesSelector(selector))) {
+                return CompletableFuture.completedFuture(AdminOperationResult.failure(
+                        "network.interface_not_found",
+                        Map.of("interface", selector),
+                        "Network interface not found: " + selector
+                ));
+            }
+            return updateConfig("network-interface", builder -> builder.networkInterface(selector));
+        });
     }
 
     @Override
@@ -419,41 +471,43 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
     @Override
     public CompletableFuture<AdminOperationResult<InterfaceDiagnostics>> inspectInterfaces() {
         BroadcastConfig config = currentConfigRef.get();
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
-                List<NetworkInterfaceDescriptor> excluded = new ArrayList<>();
-                for (NetworkInterfaceDescriptor nic : discovered) {
-                    if (interfaceSelector.isExcluded(nic, config.networkInterfaceExcludes())) {
-                        excluded.add(nic);
-                    }
-                }
+        return CompletableFuture.supplyAsync(() -> inspectInterfaces(config), asyncExecutor);
+    }
 
-                List<NetworkInterfaceDescriptor> selected = List.of();
-                String selectionError = null;
-                try {
-                    selected = interfaceSelector.select(
-                            discovered,
-                            config.networkInterface(),
-                            config.networkInterfaceExcludes()
-                    );
-                } catch (NetworkInterfaceSelectionException exception) {
-                    selectionError = exception.getMessage();
+    private AdminOperationResult<InterfaceDiagnostics> inspectInterfaces(BroadcastConfig config) {
+        try {
+            List<NetworkInterfaceDescriptor> discovered = interfaceProvider.listInterfaces();
+            List<NetworkInterfaceDescriptor> excluded = new ArrayList<>();
+            for (NetworkInterfaceDescriptor nic : discovered) {
+                if (interfaceSelector.isExcluded(nic, config.networkInterfaceExcludes())) {
+                    excluded.add(nic);
                 }
-
-                InterfaceDiagnostics diagnostics = new InterfaceDiagnostics(
-                        discovered,
-                        selected,
-                        excluded,
-                        selectionError
-                );
-                return AdminOperationResult.ok("command.interfaces.title", diagnostics);
-            } catch (IOException exception) {
-                String detail = messageOf(exception);
-                logger.warn("Failed to enumerate host network interfaces: " + detail, exception);
-                return AdminOperationResult.failure("network.broadcast_failure", detail);
             }
-        }, asyncExecutor);
+
+            List<NetworkInterfaceDescriptor> selected = List.of();
+            String selectionError = null;
+            try {
+                selected = interfaceSelector.select(
+                        discovered,
+                        config.networkInterface(),
+                        config.networkInterfaceExcludes()
+                );
+            } catch (NetworkInterfaceSelectionException exception) {
+                selectionError = exception.getMessage();
+            }
+
+            InterfaceDiagnostics diagnostics = new InterfaceDiagnostics(
+                    discovered,
+                    selected,
+                    excluded,
+                    selectionError
+            );
+            return AdminOperationResult.ok("command.interfaces.title", diagnostics);
+        } catch (IOException exception) {
+            String detail = messageOf(exception);
+            logger.warn("Failed to enumerate host network interfaces: " + detail, exception);
+            return AdminOperationResult.failure("network.broadcast_failure", detail);
+        }
     }
 
     @Override
@@ -472,6 +526,49 @@ public final class DefaultBlbxAdminService implements BlbxAdminService {
             );
             return AdminOperationResult.ok("command.status.title", snapshot);
         });
+    }
+
+    @Override
+    public CompletableFuture<AdminOperationResult<DoctorReport>> runDoctor() {
+        if (!doctorRunning.compareAndSet(false, true)) {
+            return CompletableFuture.completedFuture(
+                    AdminOperationResult.failure("command.doctor.already_running", Map.of(), null)
+            );
+        }
+        CompletableFuture<AdminOperationResult<DoctorReport>> future = new CompletableFuture<>();
+        // Never use asyncExecutor here: it also sends the announcements that the doctor waits for.
+        Thread worker = new Thread(() -> {
+            try {
+                AdminOperationResult<DoctorReport> result;
+                try {
+                    result = diagnoseLan();
+                } finally {
+                    doctorRunning.set(false);
+                }
+                // After a shutdown there is nobody left to read the report.
+                if (lifecycle.state() != BroadcasterState.SHUTDOWN) {
+                    future.complete(result);
+                }
+            } catch (RuntimeException exception) {
+                future.completeExceptionally(exception);
+            }
+        }, "BLBX-Doctor");
+        worker.setDaemon(true);
+        worker.start();
+        return future;
+    }
+
+    private AdminOperationResult<DoctorReport> diagnoseLan() {
+        BroadcastConfig config = currentConfigRef.get();
+        AdminOperationResult<InterfaceDiagnostics> interfaces = inspectInterfaces(config);
+        if (!interfaces.success()) {
+            return AdminOperationResult.failure(
+                    interfaces.messageKey(), interfaces.messageArgs(), interfaces.errorDetail());
+        }
+        return AdminOperationResult.ok(
+                "command.doctor.title",
+                doctor.diagnose(config, lifecycle.status(), interfaces.value())
+        );
     }
 
     /**

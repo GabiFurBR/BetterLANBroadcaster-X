@@ -14,7 +14,7 @@ commands:
     aliases:
       - blbx
       - betterlanbroadcaster
-    usage: /<command> <help|menu|start|stop|status|reload|info|interfaces>
+    usage: /<command> <help|menu|start|stop|status|reload|info|interfaces|doctor|setmotd|setport|setdelay|setinterface|debug>
     permission: betterlanbroadcasterx.admin
 
 permissions:
