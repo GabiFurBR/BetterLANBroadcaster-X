@@ -100,6 +100,7 @@ menu:
     interval: "Інтервал трансляції"
     debug: "Журнал налагодження"
     metrics: "Анонімні метрики (bStats)"
+    update_check: "Сповіщення про оновлення"
     language: "Активна мова"
   network:
     title: "BLBX - Мережеві налаштування"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Очікувану зміну скасовано."
     invalid: "Запропоноване значення некоректне: {error}"
     no_pending: "Немає очікуваних змін для застосування."
+update:
+  available: "Доступна версія BetterLANBroadcasterX {latest} (у вас {current}). Завантажити: {url}"

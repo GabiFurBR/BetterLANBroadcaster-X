@@ -21,6 +21,9 @@ import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
+import com.betterlanbroadcasterx.core.update.ModrinthUpdateSource;
+import com.betterlanbroadcasterx.core.update.UpdateNotifier;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import com.betterlanbroadcasterx.velocity.command.VelocityCommandAdapter;
 import com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanel;
 import com.betterlanbroadcasterx.velocity.platform.VelocityMetrics;
@@ -29,7 +32,9 @@ import com.betterlanbroadcasterx.velocity.platform.VelocityServerStatusProvider;
 import com.betterlanbroadcasterx.velocity.scheduler.VelocityPlatformScheduler;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandMeta;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -52,6 +57,8 @@ public final class VelocityPluginRuntime {
     public static final String VELOCITY_DEFAULT_CONFIG_RESOURCE = "/velocity-default-config.yml";
     private static final Duration SESSION_PURGE_INTERVAL = Duration.ofMinutes(1);
     private static final long SHUTDOWN_WAIT_SECONDS = 3L;
+    private static final LegacyComponentSerializer CLICKABLE_LINKS =
+            LegacyComponentSerializer.builder().extractUrls().build();
 
     private final Object pluginInstance;
     private final ProxyServer proxyServer;
@@ -62,6 +69,7 @@ public final class VelocityPluginRuntime {
     private final MulticastTransport transport;
     private final Clock clock;
     private final ConfigStore customConfigStore;
+    private final UpdateSource.Factory updateSources;
     private final VelocityMetrics metrics;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
@@ -73,6 +81,7 @@ public final class VelocityPluginRuntime {
     private VelocityServerStatusProvider statusProvider;
     private LanBroadcastEngine engine;
     private BlbxAdminService adminService;
+    private UpdateNotifier updateNotifier;
     private ControlPanelController controlPanelController;
     private TextControlPanelSessionManager panelSessionManager;
     private VelocityChatControlPanel chatControlPanel;
@@ -100,7 +109,8 @@ public final class VelocityPluginRuntime {
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
                 null,
-                metricsStarter
+                metricsStarter,
+                ModrinthUpdateSource::new
         );
     }
 
@@ -114,7 +124,8 @@ public final class VelocityPluginRuntime {
             MulticastTransport transport,
             Clock clock,
             ConfigStore customConfigStore,
-            Supplier<Runnable> metricsStarter
+            Supplier<Runnable> metricsStarter,
+            UpdateSource.Factory updateSources
     ) {
         this.pluginInstance = Objects.requireNonNull(pluginInstance, "pluginInstance must not be null");
         this.proxyServer = Objects.requireNonNull(proxyServer, "proxyServer must not be null");
@@ -125,6 +136,7 @@ public final class VelocityPluginRuntime {
         this.transport = Objects.requireNonNull(transport, "transport must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
+        this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
         this.metrics = new VelocityMetrics(metricsStarter, logger);
     }
 
@@ -187,7 +199,14 @@ public final class VelocityPluginRuntime {
                     loadedConfig,
                     pluginVersion
             );
-            defaultAdminService.onConfigChanged(config -> metrics.setEnabled(config.metricsEnabled()));
+            updateNotifier = new UpdateNotifier(
+                    pluginVersion,
+                    updateSources.create("velocity", null),
+                    translationService,
+                    scheduler,
+                    logger
+            );
+            defaultAdminService.onConfigChanged(this::applyOptionalFeatures);
             adminService = defaultAdminService;
 
             controlPanelController = new ControlPanelController(adminService, translationService, true);
@@ -239,7 +258,7 @@ public final class VelocityPluginRuntime {
                     false
             );
 
-            metrics.setEnabled(loadedConfig.metricsEnabled());
+            applyOptionalFeatures(loadedConfig);
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -273,6 +292,21 @@ public final class VelocityPluginRuntime {
                 new TerminalBannerRenderer().renderShutdown(pluginVersion, "Velocity"),
                 false
         );
+    }
+
+    /**
+     * Tells an administrator who just reached their first server about an available update.
+     */
+    public void onPlayerJoin(Player player) {
+        if (updateNotifier != null) {
+            updateNotifier.noticeFor(player::hasPermission)
+                    .ifPresent(notice -> player.sendMessage(CLICKABLE_LINKS.deserialize(notice)));
+        }
+    }
+
+    private void applyOptionalFeatures(BroadcastConfig config) {
+        metrics.setEnabled(config.metricsEnabled());
+        updateNotifier.setEnabled(config.updateCheck());
     }
 
     public boolean isOperational() {
@@ -332,6 +366,9 @@ public final class VelocityPluginRuntime {
     private void rollbackResources() {
         operational.set(false);
         metrics.setEnabled(false);
+        if (updateNotifier != null) {
+            updateNotifier.setEnabled(false);
+        }
 
         if (sessionPurgeTask != null) {
             try {

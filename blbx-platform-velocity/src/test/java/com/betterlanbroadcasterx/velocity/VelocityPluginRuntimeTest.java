@@ -8,6 +8,7 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import com.betterlanbroadcasterx.core.protocol.LanBroadcastPacket;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.velocitypowered.api.command.Command;
@@ -53,6 +54,8 @@ class VelocityPluginRuntimeTest {
 
     private static final Supplier<Runnable> NO_METRICS = () -> () -> { };
 
+    private static final UpdateSource.Factory NO_UPDATES = (loader, minecraftVersion) -> UpdateSource.none();
+
     @TempDir
     Path tempDir;
 
@@ -74,7 +77,8 @@ class VelocityPluginRuntimeTest {
                 transport,
                 Clock.systemUTC(),
                 null,
-                NO_METRICS
+                NO_METRICS,
+                NO_UPDATES
         );
 
         runtime.startup();
@@ -129,7 +133,8 @@ class VelocityPluginRuntimeTest {
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
                 null,
-                NO_METRICS
+                NO_METRICS,
+                NO_UPDATES
         );
         try {
             validRuntime.startup();
@@ -156,7 +161,8 @@ class VelocityPluginRuntimeTest {
                 transport,
                 Clock.systemUTC(),
                 null,
-                NO_METRICS
+                NO_METRICS,
+                NO_UPDATES
         );
 
         assertThrows(IOException.class, brokenRuntime::startup);
@@ -182,7 +188,8 @@ class VelocityPluginRuntimeTest {
                 transport,
                 Clock.systemUTC(),
                 null,
-                NO_METRICS
+                NO_METRICS,
+                NO_UPDATES
         );
 
         assertThrows(IllegalStateException.class, runtime::startup);
@@ -265,7 +272,8 @@ class VelocityPluginRuntimeTest {
                 mockTransport,
                 Clock.systemUTC(),
                 null,
-                NO_METRICS
+                NO_METRICS,
+                NO_UPDATES
         );
 
         try {
@@ -305,7 +313,8 @@ class VelocityPluginRuntimeTest {
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
                 failingStore,
-                NO_METRICS
+                NO_METRICS,
+                NO_UPDATES
         );
         assertThrows(IOException.class, failingRuntime::startup);
         assertFalse(failingRuntime.isOperational());
@@ -330,7 +339,8 @@ class VelocityPluginRuntimeTest {
                 () -> {
                     started.incrementAndGet();
                     return stopped::incrementAndGet;
-                }
+                },
+                NO_UPDATES
         );
 
         runtime.startup();

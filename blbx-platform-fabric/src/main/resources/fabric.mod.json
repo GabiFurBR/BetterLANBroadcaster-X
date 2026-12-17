@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "betterlanbroadcasterx",
+  "version": "${version}",
+  "name": "BetterLANBroadcasterX",
+  "description": "Shows your dedicated server in the Multiplayer screen of every player on the same LAN.",
+  "authors": ["GabiFurBR"],
+  "contributors": ["myxxr"],
+  "contact": {
+    "homepage": "https://modrinth.com/plugin/betterlanbroadcaster-x",
+    "sources": "https://github.com/GabiFurBR/BetterLANBroadcaster-X",
+    "issues": "https://github.com/GabiFurBR/BetterLANBroadcaster-X/issues"
+  },
+  "license": "GPL-3.0-or-later",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["com.betterlanbroadcasterx.fabric.BetterLANBroadcasterXFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "fabric-api": "*",
+    "minecraft": ">=26.1",
+    "java": ">=25"
+  }
+}

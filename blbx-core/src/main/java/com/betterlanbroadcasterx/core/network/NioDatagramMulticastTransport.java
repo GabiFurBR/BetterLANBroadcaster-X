@@ -194,8 +194,10 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
             channel.setOption(StandardSocketOptions.IP_MULTICAST_TTL, ttl);
             channel.setOption(StandardSocketOptions.IP_MULTICAST_IF, networkInterface);
             // Sender sockets do not join the multicast group; binding to wildcard ephemeral port
-            // keeps outgoing announcements resilient across DHCP or VPN address renewals.
-            channel.bind(new InetSocketAddress(0));
+            // keeps outgoing announcements resilient across DHCP or VPN address renewals. The wildcard must
+            // be explicitly IPv4: NeoForge runs with -Djava.net.preferIPv6Addresses=system, which turns the
+            // default wildcard into an IPv6 address that IPv4 channels reject.
+            channel.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[4]), 0));
             return new InterfaceChannel(descriptor, channel);
         } catch (IOException | RuntimeException exception) {
             if (channel != null) {

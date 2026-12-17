@@ -100,6 +100,7 @@ menu:
     interval: "Interval Siaran"
     debug: "Log Debug"
     metrics: "Metrik Anonim (bStats)"
+    update_check: "Notifikasi Pembaruan"
     language: "Bahasa Aktif"
   network:
     title: "BLBX - Pengaturan Jaringan"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Perubahan tertunda dibatalkan."
     invalid: "Nilai yang diusulkan tidak valid: {error}"
     no_pending: "Tidak ada perubahan tertunda untuk diterapkan."
+update:
+  available: "BetterLANBroadcasterX {latest} tersedia (versi Anda: {current}). Unduh: {url}"

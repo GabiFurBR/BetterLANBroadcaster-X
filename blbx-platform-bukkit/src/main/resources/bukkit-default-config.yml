@@ -15,6 +15,10 @@ debug: false
 # Anonymous metrics (bStats). Not collected on this platform yet; currently only the Velocity build uses it.
 metrics-enabled: true
 
+# Tell the console and administrators when a new version is available on Modrinth.
+# Nothing is downloaded automatically.
+update-check: true
+
 # Automatically start LAN broadcasting when the server starts.
 broadcast-enabled: true
 

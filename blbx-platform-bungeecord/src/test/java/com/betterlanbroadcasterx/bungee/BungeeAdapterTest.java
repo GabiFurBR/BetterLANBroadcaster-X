@@ -12,6 +12,7 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import com.betterlanbroadcasterx.core.protocol.LanBroadcastPacket;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import net.md_5.bungee.api.CommandSender;
@@ -64,6 +65,8 @@ import static org.mockito.Mockito.when;
 
 class BungeeAdapterTest {
 
+    private static final UpdateSource.Factory NO_UPDATES = (loader, minecraftVersion) -> UpdateSource.none();
+
     @TempDir
     Path tempDir;
 
@@ -82,7 +85,8 @@ class BungeeAdapterTest {
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.30"), true, false, true, false, false)),
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         runtime.startup();
@@ -92,7 +96,7 @@ class BungeeAdapterTest {
         assertTrue(Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8).contains("language: auto"));
         assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("pt-BR.yml")));
 
-        verify(proxy.getPluginManager()).registerListener(eq(plugin), any(Listener.class));
+        verify(proxy.getPluginManager(), times(2)).registerListener(eq(plugin), any(Listener.class));
         verify(proxy.getPluginManager()).registerCommand(eq(plugin), any(Command.class));
 
         runtime.shutdown();
@@ -100,7 +104,7 @@ class BungeeAdapterTest {
         assertFalse(runtime.isOperational());
         verify(transport, times(1)).close();
         verify(proxy.getPluginManager(), times(1)).unregisterCommand(any(Command.class));
-        verify(proxy.getPluginManager(), times(1)).unregisterListener(any(Listener.class));
+        verify(proxy.getPluginManager(), times(2)).unregisterListener(any(Listener.class));
     }
 
     @Test
@@ -120,7 +124,8 @@ class BungeeAdapterTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         assertThrows(IOException.class, brokenRuntime::startup);
@@ -185,7 +190,8 @@ class BungeeAdapterTest {
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.30"), true, false, true, false, false)),
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         try {
@@ -229,7 +235,8 @@ class BungeeAdapterTest {
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.10"), true, false, true, false, false)),
                 mock(MulticastTransport.class),
                 clock,
-                null
+                null,
+                NO_UPDATES
         );
 
         try {

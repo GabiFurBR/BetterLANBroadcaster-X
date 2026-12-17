@@ -100,6 +100,7 @@ menu:
     interval: "Intervalle de Diffusion"
     debug: "Journaux de Débogage"
     metrics: "Métriques Anonymes (bStats)"
+    update_check: "Notifications de Mise à Jour"
     language: "Langue Active"
   network:
     title: "BLBX - Paramètres Réseau"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Modification en attente annulée."
     invalid: "La valeur proposée est invalide : {error}"
     no_pending: "Aucune modification en attente à appliquer."
+update:
+  available: "BetterLANBroadcasterX {latest} est disponible (vous avez la {current}). Télécharger : {url}"

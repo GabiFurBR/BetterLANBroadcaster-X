@@ -4,6 +4,11 @@ plugins {
 
 description = "Platform-independent core for BetterLANBroadcasterX (BLBX)"
 
+tasks.test {
+    // Same setting NeoForge uses, so IPv4 sockets are always tested under the strictest conditions.
+    jvmArgs("-Djava.net.preferIPv6Addresses=system")
+}
+
 dependencies {
     implementation(libs.boosted.yaml)
 

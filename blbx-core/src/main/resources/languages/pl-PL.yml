@@ -100,6 +100,7 @@ menu:
     interval: "Interwał Rozgłaszania"
     debug: "Logi Debugowania"
     metrics: "Anonimowe Metryki (bStats)"
+    update_check: "Powiadomienia o Aktualizacjach"
     language: "Aktywny Język"
   network:
     title: "BLBX - Ustawienia Sieci"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Oczekująca zmiana została anulowana."
     invalid: "Proponowana wartość jest nieprawidłowa: {error}"
     no_pending: "Brak oczekującej zmiany do zastosowania."
+update:
+  available: "Dostępny jest BetterLANBroadcasterX {latest} (masz {current}). Pobierz: {url}"

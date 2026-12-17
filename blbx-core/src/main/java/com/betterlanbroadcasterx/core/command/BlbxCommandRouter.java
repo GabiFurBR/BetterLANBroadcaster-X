@@ -34,6 +34,9 @@ public final class BlbxCommandRouter {
 
     public static final List<String> COMMAND_ROOTS = List.of("blb", "blbx", "betterlanbroadcaster");
 
+    /** Every subcommand name, for platforms that must declare their command tree before startup. */
+    public static final List<String> SUBCOMMAND_NAMES = List.copyOf(registerSubcommands().keySet());
+
     private static final String HEADER_RULE = BlbxPalette.BRAND_SECONDARY.legacyCode() + "╰────────────────────────────────────────";
     private static final String RAIL = BlbxPalette.BRAND_SECONDARY.legacyCode() + "│ ";
 

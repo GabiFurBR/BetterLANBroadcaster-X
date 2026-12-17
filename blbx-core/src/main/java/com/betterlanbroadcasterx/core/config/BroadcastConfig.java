@@ -23,7 +23,8 @@ public record BroadcastConfig(
         String motd,
         boolean debug,
         String language,
-        boolean metricsEnabled
+        boolean metricsEnabled,
+        boolean updateCheck
 ) {
 
     public static final String DEFAULT_MOTD = "A Minecraft Server";
@@ -84,6 +85,7 @@ public record BroadcastConfig(
         private boolean debug = false;
         private String language = DEFAULT_LANGUAGE;
         private boolean metricsEnabled = true;
+        private boolean updateCheck = true;
 
         private Builder() {
         }
@@ -101,6 +103,7 @@ public record BroadcastConfig(
             this.debug = source.debug;
             this.language = source.language;
             this.metricsEnabled = source.metricsEnabled;
+            this.updateCheck = source.updateCheck;
         }
 
         public Builder broadcastEnabled(boolean broadcastEnabled) {
@@ -163,6 +166,11 @@ public record BroadcastConfig(
             return this;
         }
 
+        public Builder updateCheck(boolean updateCheck) {
+            this.updateCheck = updateCheck;
+            return this;
+        }
+
         public BroadcastConfig build() {
             return new BroadcastConfig(
                     broadcastEnabled,
@@ -176,7 +184,8 @@ public record BroadcastConfig(
                     motd,
                     debug,
                     language,
-                    metricsEnabled
+                    metricsEnabled,
+                    updateCheck
             );
         }
     }

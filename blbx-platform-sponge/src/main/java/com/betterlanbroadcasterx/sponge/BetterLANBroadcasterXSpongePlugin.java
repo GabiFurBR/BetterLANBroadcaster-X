@@ -89,7 +89,7 @@ public final class BetterLANBroadcasterXSpongePlugin {
 
     @Listener
     public void onPlayerJoin(ServerSideConnectionEvent.Join event) {
-        runtime.onPlayerJoin();
+        runtime.onPlayerJoin(event.player());
     }
 
     @Listener
