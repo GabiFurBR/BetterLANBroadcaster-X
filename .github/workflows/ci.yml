@@ -7,6 +7,7 @@ on:
       - main
       - master
       - "refactor/**"
+      - "feature/**"
   pull_request:
     branches:
       - main
@@ -24,9 +25,9 @@ concurrency:
 
 jobs:
   build-and-verify:
-    name: Build & Verify (JDK ${{ matrix.java }})
+    name: Build & Verify (plugins on Java ${{ matrix.java }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -41,12 +42,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # 2. Configura o JDK da execução atual.
-      - name: Set up JDK ${{ matrix.java }}
+      # 2. O build usa Java 25 (exigido pelo Minecraft 26.1+); os testes dos plugins rodam no Java da matriz.
+      - name: Set up JDK ${{ matrix.java }} and 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: |
+            ${{ matrix.java }}
+            25
 
       # 3. Valida a integridade do Gradle Wrapper.
       - name: Validate Gradle Wrapper
@@ -60,6 +63,7 @@ jobs:
       - name: Clean, test and build
         run: |
           ./gradlew clean test build \
+            -PtestJava=${{ matrix.java }} \
             --warning-mode=all \
             --no-daemon \
             --stacktrace
@@ -124,6 +128,16 @@ jobs:
             "BetterLANBroadcasterX-Sponge-[0-9]*.jar" \
             "Sponge"
 
+          check_jar \
+            "blbx-platform-fabric/build/libs" \
+            "BetterLANBroadcasterX-Fabric-[0-9]*.jar" \
+            "Fabric"
+
+          check_jar \
+            "blbx-platform-neoforge/build/libs" \
+            "BetterLANBroadcasterX-NeoForge-[0-9]*.jar" \
+            "NeoForge"
+
       # 7. Preserva os relatórios quando uma execução falha.
       - name: Upload test reports on failure
         if: failure()
@@ -145,6 +159,8 @@ jobs:
             blbx-platform-velocity/build/libs/BetterLANBroadcasterX-Velocity-*.jar
             blbx-platform-bungeecord/build/libs/BetterLANBroadcasterX-Bungee-*.jar
             blbx-platform-sponge/build/libs/BetterLANBroadcasterX-Sponge-*.jar
+            blbx-platform-fabric/build/libs/BetterLANBroadcasterX-Fabric-*.jar
+            blbx-platform-neoforge/build/libs/BetterLANBroadcasterX-NeoForge-*.jar
             !**/*-thin.jar
             !**/*-sources.jar
             !**/*-javadoc.jar

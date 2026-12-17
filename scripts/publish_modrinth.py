@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publishes the four BLBX JARs of the current version to Modrinth.
+"""Publishes every BLBX JAR of the current version to Modrinth.
 
 Dry run (default, publishes nothing):  python scripts/publish_modrinth.py
 Publish:                               python scripts/publish_modrinth.py --publish
@@ -19,14 +19,17 @@ from pathlib import Path
 
 API = "https://api.modrinth.com/v2"
 PROJECT_ID = "83iYpmV4"
+FABRIC_API = {"project_id": "P7dR8mSH", "dependency_type": "required"}
 ROOT = Path(__file__).resolve().parent.parent
 
-# module, JAR prefix, Modrinth loaders, oldest and newest Minecraft version (None = latest release)
+# module, JAR prefix, Modrinth loaders, oldest and newest Minecraft version (None = latest release), dependencies
 ARTIFACTS = [
-    ("bukkit", "BetterLANBroadcasterX", ["bukkit", "spigot", "paper", "purpur", "folia"], "1.18", None),
-    ("velocity", "BetterLANBroadcasterX-Velocity", ["velocity"], "1.18", None),
-    ("bungeecord", "BetterLANBroadcasterX-Bungee", ["bungeecord", "waterfall"], "1.18", None),
-    ("sponge", "BetterLANBroadcasterX-Sponge", ["sponge"], "1.19.4", "1.21.10"),  # built for SpongeAPI 10, tested on 1.21.10
+    ("bukkit", "BetterLANBroadcasterX", ["bukkit", "spigot", "paper", "purpur", "folia"], "1.18", None, []),
+    ("velocity", "BetterLANBroadcasterX-Velocity", ["velocity"], "1.18", None, []),
+    ("bungeecord", "BetterLANBroadcasterX-Bungee", ["bungeecord", "waterfall"], "1.18", None, []),
+    ("sponge", "BetterLANBroadcasterX-Sponge", ["sponge"], "1.19.4", "1.21.10", []),  # built for SpongeAPI 10, tested on 1.21.10
+    ("fabric", "BetterLANBroadcasterX-Fabric", ["fabric"], "26.1", "26.4", [FABRIC_API]),
+    ("neoforge", "BetterLANBroadcasterX-NeoForge", ["neoforge"], "26.1", "26.4", []),
 ]
 
 
@@ -78,14 +81,14 @@ def main():
 
     # Check every file first so a missing JAR never leaves a half-published release.
     jobs = []
-    for module, prefix, loaders, oldest, newest in ARTIFACTS:
+    for module, prefix, loaders, oldest, newest, dependencies in ARTIFACTS:
         jar = ROOT / f"blbx-platform-{module}/build/libs/{prefix}-{version}.jar"
         if not jar.is_file():
             sys.exit(f"Missing {jar}. Run the Gradle build first.")
         first = releases.index(newest) if newest else 0
-        jobs.append((jar, loaders, releases[first : releases.index(oldest) + 1]))
+        jobs.append((jar, loaders, releases[first : releases.index(oldest) + 1], dependencies))
 
-    for jar, loaders, minecraft in jobs:
+    for jar, loaders, minecraft, dependencies in jobs:
         label = f"{jar.name} [{', '.join(loaders)}] Minecraft {minecraft[-1]} - {minecraft[0]}"
         if published.intersection(loaders):
             print(f"SKIP     {label} (already on Modrinth)")
@@ -101,7 +104,7 @@ def main():
             "version_type": "release",
             "loaders": loaders,
             "game_versions": minecraft,
-            "dependencies": [],
+            "dependencies": dependencies,
             "featured": False,
             "file_parts": ["file"],
             "primary_file": "file",

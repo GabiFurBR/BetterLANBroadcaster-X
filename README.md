@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.1.1-0EA5E9?style=flat-square" alt="Version 2.1.1" />
+  <img src="https://img.shields.io/badge/Version-2.2.0-0EA5E9?style=flat-square" alt="Version 2.2.0" />
   <img src="https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17+" />
   <img src="https://img.shields.io/badge/Gradle-9.9.4-02303A?style=flat-square&logo=gradle&logoColor=white" alt="Gradle 9.9.4" />
-  <img src="https://img.shields.io/badge/Artifacts-4%20Platforms-8B5CF6?style=flat-square" alt="4 Platform Artifacts" />
-  <img src="https://img.shields.io/badge/Modules-5-6366F1?style=flat-square" alt="5 modules" />
+  <img src="https://img.shields.io/badge/Artifacts-6%20Platforms-8B5CF6?style=flat-square" alt="6 Platform Artifacts" />
+  <img src="https://img.shields.io/badge/Modules-7-6366F1?style=flat-square" alt="7 modules" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
 </p>
 
@@ -27,15 +27,17 @@
 
 Utilizando UDP Multicast IPv4, o BLBX permite que clientes Minecraft compatíveis na mesma rede local encontrem automaticamente um servidor na tela de **Multiplayer**, sem precisar inserir manualmente seu endereço IP ou sua porta.
 
-Desde a versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-2.1.1.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
+Desde a versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental**) foi consolidada em **um único artefato distributável** (`BetterLANBroadcasterX-2.2.0.jar`), eliminando a necessidade de escolher entre JARs diferentes para servidores baseados em Bukkit.
 
 ### Principais características
 
 - **Artefato unificado para o ecossistema Bukkit:** um único JAR atende Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia (experimental), com detecção automática de ambiente e isolamento de bytecode verificado em build.
 - **Suporte dedicado a proxies e Sponge:** artefatos independentes para Velocity, BungeeCord/Waterfall e SpongeAPI 10.
+- **Mods para Fabric e NeoForge:** mesmos recursos em servidores dedicados com Minecraft 26.1 ou mais novo. Os jogadores não precisam instalar nada.
+- **Aviso de atualização:** o console e os administradores são avisados quando sai uma versão nova no Modrinth para o Minecraft do servidor. Nada é baixado automaticamente.
 - **Protocolo nativo:** 100% compatível com o mecanismo de descoberta LAN do Minecraft (`224.0.2.60:4445`).
 - **Arquitetura modular:** núcleo compartilhado (`blbx-core`) sem nenhuma dependência de APIs Minecraft.
-- **Painel administrativo:** GUI real de 54 slots no ecossistema Bukkit (com renderização Adventure RGB automática no Paper/Purpur/Folia e legado no Spigot/Bukkit) e painel interativo por chat nos proxies e Sponge.
+- **Painel administrativo:** GUI real de 54 slots no ecossistema Bukkit (com renderização Adventure RGB automática no Paper/Purpur/Folia e legado no Spigot/Bukkit) e painel interativo por chat nos proxies, Sponge, Fabric e NeoForge.
 - **Multicast NIO confiável:** transporte em Java NIO (`DatagramChannel`) com seleção/exclusão de interfaces, detecção automática de placas que aparecem ou voltam (Wi-Fi, VPN), cleanup determinístico e zero bloqueio de threads do servidor.
 - **Internacionalização:** 18 idiomas integrados com overrides YAML externos e recarga segura sem interromper broadcasts.
 
@@ -47,12 +49,14 @@ Escolha o arquivo correspondente ao ecossistema do seu servidor ou proxy:
 
 | Seu servidor / proxy | Artefato para download |
 | :--- | :--- |
-| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-2.1.1.jar` |
-| **Velocity** | `BetterLANBroadcasterX-Velocity-2.1.1.jar` |
-| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-Bungee-2.1.1.jar` |
-| **Sponge** | `BetterLANBroadcasterX-Sponge-2.1.1.jar` |
+| **Bukkit, CraftBukkit, Spigot, Paper, Purpur ou Folia (experimental)** | `BetterLANBroadcasterX-2.2.0.jar` |
+| **Velocity** | `BetterLANBroadcasterX-Velocity-2.2.0.jar` |
+| **BungeeCord ou Waterfall (legado)** | `BetterLANBroadcasterX-Bungee-2.2.0.jar` |
+| **Sponge** | `BetterLANBroadcasterX-Sponge-2.2.0.jar` |
+| **Fabric** (requer Fabric API) | `BetterLANBroadcasterX-Fabric-2.2.0.jar` |
+| **NeoForge** | `BetterLANBroadcasterX-NeoForge-2.2.0.jar` |
 
-> **Biblioteca interna (apenas para desenvolvedores):** `blbx-core-2.1.1.jar` já é empacotado automaticamente dentro de cada JAR de plataforma (com `BoostedYAML` relocado em `com.betterlanbroadcasterx.libs.boostedyaml`). Usuários finais **não** devem instalar `blbx-core`.
+> **Biblioteca interna (apenas para desenvolvedores):** `blbx-core-2.2.0.jar` já é empacotado automaticamente dentro de cada JAR de plataforma (com `BoostedYAML` relocado em `com.betterlanbroadcasterx.libs.boostedyaml`). Usuários finais **não** devem instalar `blbx-core`.
 
 ---
 
@@ -82,7 +86,7 @@ O TTL padrão de `1` restringe o multicast ao enlace local, preservando o compor
 
 ## Arquitetura
 
-O BLBX 2.1 é organizado em **5 módulos Gradle** com fronteiras estritas de dependência:
+O BLBX 2.2 é organizado em **7 módulos Gradle** com fronteiras estritas de dependência:
 
 | Módulo | Plataformas atendidas | Interface administrativa |
 | :--- | :--- | :--- |
@@ -91,6 +95,10 @@ O BLBX 2.1 é organizado em **5 módulos Gradle** com fronteiras estritas de dep
 | `blbx-platform-velocity` | Velocity 3.4+ / 4.x | Painel interativo por chat (Adventure) + fallback numerado |
 | `blbx-platform-bungeecord` | BungeeCord e Waterfall (legado) | Painel interativo por chat (`TextComponent`) + fallback numerado |
 | `blbx-platform-sponge` | SpongeAPI 10 | Painel interativo por chat (Adventure) + fallback numerado |
+| `blbx-platform-fabric` | Fabric, Minecraft 26.1+ | Painel interativo por chat + fallback numerado |
+| `blbx-platform-neoforge` | NeoForge, Minecraft 26.1+ | Painel interativo por chat + fallback numerado |
+
+Fabric e NeoForge compilam o mesmo código, que fica em `blbx-modded-common/`. Cada módulo só contém a classe de entrada e os metadados do loader.
 
 ### Isolamento de compatibilidade no artefato Bukkit unificado
 
@@ -104,23 +112,25 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 
 ## Matriz de compatibilidade e status do Folia
 
-**Baseline de bytecode:** todos os módulos compilam com `--release 17` (`major version 61`). O Java mínimo em execução depende da versão do próprio servidor Minecraft.
+**Baseline de bytecode:** os plugins compilam com `--release 17` (`major version 61`). Fabric e NeoForge usam Java 25, exigido pelo Minecraft 26.1+. O Java mínimo em execução depende da versão do próprio servidor Minecraft.
 
 | Plataforma | API / versão de referência | Java mínimo | Artefato | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` e `26.2` | 17 / 21 | `BetterLANBroadcasterX-2.1.1.jar` | Testado em servidor real |
-| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.1.1.jar` | Testado em servidor real (`1.21.11`) |
-| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-2.1.1.jar` | Testado em servidor real (`1.21.11`) |
-| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.1.1.jar` | Testado em servidor real (`1.21.11`) |
-| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-2.1.1.jar` | **Experimental** (homologação inicial em `1.21.11`) |
-| **Velocity** | `velocity-api:3.4.0`; testado em `4.1.0-SNAPSHOT` | 17 / 21 | `BetterLANBroadcasterX-Velocity-2.1.1.jar` | Testado em servidor real |
-| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.1.1.jar` | Testado em servidor real (`26.1`) |
-| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.1.1.jar` | Legado (EOL pela PaperMC) |
-| **Sponge** | `spongeapi:10.0.0` (Minecraft `1.19.4+`) | 17 / 21 | `BetterLANBroadcasterX-Sponge-2.1.1.jar` | Testado em servidor real (`1.21.10`) |
+| **Paper** | API `1.20.4+` (`api-version: 1.18`); testado em `1.21.11` e `26.2` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real |
+| **Purpur** | Compatível via API Paper `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real (`1.21.11`) |
+| **Spigot** | API Bukkit/Spigot `1.18+` (zero linkage Paper/Adventure) | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real (`1.21.11`) |
+| **Bukkit / CraftBukkit** | API Bukkit `1.18+` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | Testado em servidor real (`1.21.11`) |
+| **Folia** | `GlobalRegionScheduler`, `EntityScheduler`, `AsyncScheduler` | 17 / 21 | `BetterLANBroadcasterX-2.2.0.jar` | **Experimental** (homologação inicial em `1.21.11`) |
+| **Velocity** | `velocity-api:3.4.0`; testado em `4.1.0-SNAPSHOT` | 17 / 21 | `BetterLANBroadcasterX-Velocity-2.2.0.jar` | Testado em servidor real |
+| **BungeeCord** | `bungeecord-api:1.20-R0.2` | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.2.0.jar` | Testado em servidor real (`26.1`) |
+| **Waterfall** | Compatível via API BungeeCord | 17 / 21 | `BetterLANBroadcasterX-Bungee-2.2.0.jar` | Legado (EOL pela PaperMC) |
+| **Sponge** | `spongeapi:10.0.0` (Minecraft `1.19.4+`) | 17 / 21 | `BetterLANBroadcasterX-Sponge-2.2.0.jar` | Testado em servidor real (`1.21.10`) |
+| **Fabric** | Fabric Loader `0.18+`, Fabric API, Minecraft `26.1+` | 25 | `BetterLANBroadcasterX-Fabric-2.2.0.jar` | Testado em servidor real (`26.1.2`, `26.2`, `26.3` e `26.4`) |
+| **NeoForge** | NeoForge `26.1+` | 25 | `BetterLANBroadcasterX-NeoForge-2.2.0.jar` | Testado em servidor real (`26.1.2`, `26.2`, `26.3` e `26.4` beta) |
 
 ### Status do suporte ao Folia
 
-- O artefato unificado `BetterLANBroadcasterX-2.1.1.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
+- O artefato unificado `BetterLANBroadcasterX-2.2.0.jar` declara `folia-supported: true` no `plugin.yml` (ignorado por Bukkit, Spigot, Paper e Purpur).
 - Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado em tempo de execução, o BLBX ativa automaticamente `FoliaRegionScheduler`:
   - **Nunca** invoca `Server.getScheduler()` (`BukkitScheduler`), falhando explicitamente caso os schedulers regionais estejam indisponíveis.
   - Operações de jogador, mensagens e abertura/fechamento de inventário são encaminhadas via `EntityScheduler` (`player.getScheduler()`).
@@ -133,14 +143,15 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 - Servidores legados que exigem **Java 8 ou Java 11** (ex.: 1.8–1.16) não são suportados por este conjunto de artefatos Java 17. No Sponge, versões acima do Minecraft `1.21.10` ainda não foram testadas.
 - A integração com **PlaceholderAPI** permanece reservada para versões futuras (apenas os placeholders nativos `{online}` e `{max}` estão ativos).
 - A telemetria anônima **bStats** está ativa somente no Velocity e pode ser desligada com `metrics-enabled: false`.
-- Em proxies (Velocity, BungeeCord/Waterfall) e Sponge, o painel administrativo opera via interface interativa/numerada em chat, não via inventário gráfico.
+- Fabric e NeoForge funcionam apenas em servidores dedicados. O acesso aos comandos exige operador de nível 3 ou maior.
+- Em proxies (Velocity, BungeeCord/Waterfall), Sponge, Fabric e NeoForge, o painel administrativo opera via interface interativa/numerada em chat, não via inventário gráfico.
 
 ---
 
 ## Instalação e uso
 
 1. Baixe o JAR correspondente ao seu servidor ou proxy na seção **Qual JAR baixar?**.
-2. Coloque o arquivo na pasta de plugins da plataforma (`plugins/` ou `mods/` no Sponge).
+2. Coloque o arquivo na pasta de plugins da plataforma (`plugins/`, ou `mods/` no Sponge, Fabric e NeoForge).
 3. Inicie o servidor ou proxy. Os arquivos `config.yml` e `lang/*.yml` serão gerados automaticamente. Com `language: auto`, o plugin usa o idioma do sistema ou inglês, se ele não for suportado.
 4. Pronto: a transmissão já começa ligada e o servidor aparece na tela **Multiplayer** da rede local. Para desligar, use `/blb stop`.
 
@@ -154,7 +165,7 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 | Comando | Descrição |
 | :--- | :--- |
 | `/blb` ou `/blb help` | Exibe a ajuda organizada por grupos |
-| `/blb menu` | Abre o Painel de Controle (GUI 54 slots no Bukkit; chat interativo nos proxies/Sponge) |
+| `/blb menu` | Abre o Painel de Controle (GUI 54 slots no Bukkit; chat interativo nas demais plataformas) |
 | `/blb start` | Inicia o broadcast LAN e persiste `broadcast-enabled: true` |
 | `/blb stop` | Encerra o broadcast LAN, libera sockets e persiste `broadcast-enabled: false` |
 | `/blb status` | Mostra estado, porta anunciada, multicast, TTL, interfaces ativas e estatísticas |
@@ -168,7 +179,7 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 
 ### Requisitos
 
-- JDK 17 ou superior (validado em Java 17, 21 e Oracle JDK 25 com `--release 17`).
+- JDK 25, exigido para compilar os módulos Fabric e NeoForge. Os plugins continuam compatíveis com Java 17.
 - Gradle Wrapper `9.9.4` incluso no repositório.
 
 ### Executar build completo e verificações
@@ -190,6 +201,8 @@ Os artefatos finais são gerados em `<module>/build/libs/` e validados automatic
 - `verifyVelocityArtifact`
 - `verifyBungeeArtifact`
 - `verifySpongeArtifact`
+- `verifyFabricArtifact`
+- `verifyNeoForgeArtifact`
 
 ---
 
