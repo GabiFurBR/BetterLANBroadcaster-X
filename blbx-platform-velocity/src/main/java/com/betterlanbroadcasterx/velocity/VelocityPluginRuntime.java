@@ -6,6 +6,7 @@ import com.betterlanbroadcasterx.core.admin.DefaultBlbxAdminService;
 import com.betterlanbroadcasterx.core.command.BlbxCommandRouter;
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
 import com.betterlanbroadcasterx.core.config.ConfigStore;
+import com.betterlanbroadcasterx.core.config.LegacyConfigImporter;
 import com.betterlanbroadcasterx.core.config.YamlConfigStore;
 import com.betterlanbroadcasterx.core.i18n.TranslationReloadResult;
 import com.betterlanbroadcasterx.core.i18n.YamlTranslationService;
@@ -55,6 +56,7 @@ import java.util.function.Supplier;
 public final class VelocityPluginRuntime {
 
     public static final String VELOCITY_DEFAULT_CONFIG_RESOURCE = "/velocity-default-config.yml";
+    private static final String LEGACY_PLUGIN_ID = "betterlanbroadcaster";
     private static final Duration SESSION_PURGE_INTERVAL = Duration.ofMinutes(1);
     private static final long SHUTDOWN_WAIT_SECONDS = 3L;
     private static final LegacyComponentSerializer CLICKABLE_LINKS =
@@ -140,6 +142,24 @@ public final class VelocityPluginRuntime {
         this.metrics = new VelocityMetrics(metricsStarter, logger);
     }
 
+    private ConfigStore openConfigStore() {
+        YamlConfigStore store = new YamlConfigStore(
+                dataDirectory.resolve("config.yml"),
+                scheduler::runAsync,
+                VELOCITY_DEFAULT_CONFIG_RESOURCE
+        );
+        new LegacyConfigImporter(logger).importInto(
+                store, dataDirectory.resolveSibling(LEGACY_PLUGIN_ID).resolve("config.yml"));
+        return store;
+    }
+
+    private void warnAboutLegacyPlugin() {
+        if (proxyServer.getPluginManager().isLoaded(LEGACY_PLUGIN_ID)) {
+            logger.warn("The old BetterLANBroadcaster 1.x plugin is also installed, so this proxy may be "
+                    + "announced twice. Remove its JAR.");
+        }
+    }
+
     /**
      * Initializes every Velocity adapter subsystem and rolls back created resources if any step fails.
      */
@@ -150,13 +170,7 @@ public final class VelocityPluginRuntime {
 
             scheduler = new VelocityPlatformScheduler(pluginInstance, proxyServer, logger);
 
-            configStore = customConfigStore != null
-                    ? customConfigStore
-                    : new YamlConfigStore(
-                            dataDirectory.resolve("config.yml"),
-                            scheduler::runAsync,
-                            VELOCITY_DEFAULT_CONFIG_RESOURCE
-                    );
+            configStore = customConfigStore != null ? customConfigStore : openConfigStore();
             BroadcastConfig loadedConfig = configStore.load();
 
             Path langDir = dataDirectory.resolve("lang");
@@ -258,6 +272,7 @@ public final class VelocityPluginRuntime {
                     false
             );
 
+            warnAboutLegacyPlugin();
             applyOptionalFeatures(loadedConfig);
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {

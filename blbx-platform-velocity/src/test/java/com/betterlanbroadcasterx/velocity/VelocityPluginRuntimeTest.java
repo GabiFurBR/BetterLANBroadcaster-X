@@ -15,6 +15,7 @@ import com.velocitypowered.api.command.Command;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.event.EventManager;
+import com.velocitypowered.api.plugin.PluginManager;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.config.ProxyConfig;
 import com.velocitypowered.api.scheduler.ScheduledTask;
@@ -370,6 +371,7 @@ class VelocityPluginRuntimeTest {
         when(proxy.getBoundAddress()).thenReturn(new InetSocketAddress("0.0.0.0", boundPort));
         when(proxy.getPlayerCount()).thenReturn(playerCount);
         when(proxy.getConfiguration()).thenReturn(config);
+        when(proxy.getPluginManager()).thenReturn(mock(PluginManager.class));
         when(config.getShowMaxPlayers()).thenReturn(maxPlayers);
         when(proxy.getVersion()).thenReturn(new ProxyVersion("Velocity", "PaperMC", "3.4.0-SNAPSHOT"));
 

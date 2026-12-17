@@ -152,7 +152,7 @@ public final class YamlConfigStore implements ConfigStore {
         }
     }
 
-    private static YamlDocument parseYamlStream(InputStream input, String sourceDescription) throws IOException {
+    static YamlDocument parseYamlStream(InputStream input, String sourceDescription) throws IOException {
         try {
             return YamlDocument.create(
                     input,
@@ -291,7 +291,7 @@ public final class YamlConfigStore implements ConfigStore {
         }
     }
 
-    private static boolean readBoolean(YamlDocument document, String key, boolean defaultValue) {
+    static boolean readBoolean(YamlDocument document, String key, boolean defaultValue) {
         if (!document.contains(key)) {
             return defaultValue;
         }
@@ -305,7 +305,7 @@ public final class YamlConfigStore implements ConfigStore {
         throw new ConfigValidationException("Key '" + key + "' must be a boolean, got: " + raw);
     }
 
-    private static long readLong(YamlDocument document, String key, long defaultValue) {
+    static long readLong(YamlDocument document, String key, long defaultValue) {
         if (!document.contains(key)) {
             return defaultValue;
         }
@@ -324,7 +324,7 @@ public final class YamlConfigStore implements ConfigStore {
         return (int) value;
     }
 
-    private static int readServerPort(YamlDocument document, String key, int defaultValue) {
+    static int readServerPort(YamlDocument document, String key, int defaultValue) {
         if (!document.contains(key)) {
             return defaultValue;
         }
@@ -344,7 +344,7 @@ public final class YamlConfigStore implements ConfigStore {
         throw new ConfigValidationException("Key '" + key + "' must be an integer (0..65535) or 'auto', got: " + raw);
     }
 
-    private static String readString(YamlDocument document, String key, String defaultValue) {
+    static String readString(YamlDocument document, String key, String defaultValue) {
         if (!document.contains(key)) {
             return defaultValue;
         }
@@ -355,7 +355,7 @@ public final class YamlConfigStore implements ConfigStore {
         throw new ConfigValidationException("Key '" + key + "' must be a string, got: " + raw);
     }
 
-    private static List<String> readStringList(YamlDocument document, String key, List<String> defaultValue) {
+    static List<String> readStringList(YamlDocument document, String key, List<String> defaultValue) {
         if (!document.contains(key)) {
             return defaultValue;
         }
