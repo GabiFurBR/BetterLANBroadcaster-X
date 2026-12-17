@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class NioDatagramMulticastTransportTest {
 
@@ -42,6 +43,24 @@ class NioDatagramMulticastTransportTest {
 
         assertDoesNotThrow(transport::close);
         assertDoesNotThrow(transport::close);
+    }
+
+    @Test
+    @DisplayName("Opens IPv4 channels even when the JVM prefers IPv6 addresses")
+    void opensRealInterfacesWhenJvmPrefersIpv6() throws IOException {
+        assertEquals("system", System.getProperty("java.net.preferIPv6Addresses"));
+        List<NetworkInterfaceDescriptor> eligible = new JvmNetworkInterfaceProvider().listInterfaces().stream()
+                .filter(NetworkInterfaceDescriptor::isMulticastEligible)
+                .toList();
+        assumeFalse(eligible.isEmpty(), "This host has no IPv4 multicast interface.");
+
+        NioDatagramMulticastTransport transport = new NioDatagramMulticastTransport();
+        try {
+            transport.open(BroadcastConfig.defaults(), eligible);
+            assertEquals(eligible, transport.activeInterfaces());
+        } finally {
+            transport.close();
+        }
     }
 
     @Test
