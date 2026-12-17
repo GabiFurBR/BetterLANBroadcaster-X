@@ -100,6 +100,7 @@ menu:
     interval: "Intervalo de Difusão"
     debug: "Registos de Depuração"
     metrics: "Métricas Anónimas (bStats)"
+    update_check: "Avisos de Atualização"
     language: "Idioma Ativo"
   network:
     title: "BLBX - Definições de Rede"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Alteração pendente cancelada."
     invalid: "O valor proposto é inválido: {error}"
     no_pending: "Não existe nenhuma alteração pendente para aplicar."
+update:
+  available: "O BetterLANBroadcasterX {latest} está disponível (tem a {current}). Transfira em: {url}"

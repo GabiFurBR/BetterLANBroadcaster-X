@@ -100,6 +100,7 @@ menu:
     interval: "配信間隔"
     debug: "デバッグログ"
     metrics: "匿名統計 (bStats)"
+    update_check: "更新通知"
     language: "使用言語"
   network:
     title: "BLBX - ネットワーク設定"
@@ -136,3 +137,5 @@ menu:
     cancelled: "保留中の変更をキャンセルしました。"
     invalid: "提案された値が無効です: {error}"
     no_pending: "適用する保留中の変更はありません。"
+update:
+  available: "BetterLANBroadcasterX {latest} が利用可能です（現在のバージョン: {current}）。ダウンロード: {url}"

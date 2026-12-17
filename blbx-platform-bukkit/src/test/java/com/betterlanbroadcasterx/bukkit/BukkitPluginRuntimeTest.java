@@ -19,6 +19,7 @@ import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import io.papermc.paper.threadedregions.scheduler.AsyncScheduler;
 import io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import org.bukkit.Server;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
@@ -57,6 +58,8 @@ import static org.mockito.Mockito.when;
 
 class BukkitPluginRuntimeTest {
 
+    private static final UpdateSource.Factory NO_UPDATES = (loader, minecraftVersion) -> UpdateSource.none();
+
     @TempDir
     Path tempDir;
 
@@ -83,7 +86,8 @@ class BukkitPluginRuntimeTest {
                 interfaceProvider,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         try {
@@ -106,8 +110,8 @@ class BukkitPluginRuntimeTest {
 
             verify(pluginCommand).setExecutor(any(CommandExecutor.class));
             verify(pluginCommand).setTabCompleter(any(TabCompleter.class));
-            // statusProvider + guiManager + chatListener
-            verify(server.getPluginManager(), times(3)).registerEvents(any(Listener.class), eq(plugin));
+            // statusProvider + guiManager + chatListener + update notice
+            verify(server.getPluginManager(), times(4)).registerEvents(any(Listener.class), eq(plugin));
         } finally {
             runtime.shutdown();
         }
@@ -130,7 +134,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         try {
@@ -176,7 +181,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         try {
@@ -207,7 +213,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         runtime.startup();
@@ -239,7 +246,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         assertThrows(IllegalStateException.class, runtime::startup);
@@ -268,7 +276,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         assertThrows(IOException.class, runtime::startup);
@@ -296,7 +305,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 transport,
                 Clock.systemUTC(),
-                failingStore
+                failingStore,
+                NO_UPDATES
         );
 
         assertThrows(IOException.class, runtime::startup);
@@ -327,7 +337,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
-                flakyStore
+                flakyStore,
+                NO_UPDATES
         );
 
         try {
@@ -371,7 +382,8 @@ class BukkitPluginRuntimeTest {
                 List::of,
                 mock(MulticastTransport.class),
                 Clock.systemUTC(),
-                null
+                null,
+                NO_UPDATES
         );
 
         try {

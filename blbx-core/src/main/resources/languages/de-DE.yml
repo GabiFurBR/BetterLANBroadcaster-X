@@ -100,6 +100,7 @@ menu:
     interval: "Übertragungsintervall"
     debug: "Debug-Protokollierung"
     metrics: "Anonyme Metriken (bStats)"
+    update_check: "Update-Benachrichtigungen"
     language: "Aktive Sprache"
   network:
     title: "BLBX - Netzwerkeinstellungen"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Ausstehende Änderung abgebrochen."
     invalid: "Vorgeschlagener Wert ist ungültig: {error}"
     no_pending: "Es gibt keine ausstehende Änderung zum Anwenden."
+update:
+  available: "BetterLANBroadcasterX {latest} ist verfügbar (installiert: {current}). Download: {url}"

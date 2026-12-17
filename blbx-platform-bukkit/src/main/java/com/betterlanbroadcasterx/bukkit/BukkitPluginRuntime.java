@@ -13,6 +13,7 @@ import com.betterlanbroadcasterx.bukkit.platform.BukkitRuntimeCapabilities;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitServerStatusProvider;
 import com.betterlanbroadcasterx.bukkit.platform.RuntimeEnvironmentDetector;
 import com.betterlanbroadcasterx.bukkit.platform.ServerRuntimeFlavor;
+import com.betterlanbroadcasterx.bukkit.platform.UpdateNoticeListener;
 import com.betterlanbroadcasterx.bukkit.scheduler.BukkitPlatformScheduler;
 import com.betterlanbroadcasterx.bukkit.scheduler.PlatformSchedulerFactory;
 import com.betterlanbroadcasterx.core.BlbxIdentity;
@@ -35,6 +36,9 @@ import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
+import com.betterlanbroadcasterx.core.update.ModrinthUpdateSource;
+import com.betterlanbroadcasterx.core.update.UpdateNotifier;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import org.bukkit.Server;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.event.Listener;
@@ -76,6 +80,7 @@ public final class BukkitPluginRuntime {
     private final MulticastTransport transport;
     private final Clock clock;
     private final ConfigStore customConfigStore;
+    private final UpdateSource.Factory updateSources;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
@@ -88,6 +93,7 @@ public final class BukkitPluginRuntime {
     private BukkitServerStatusProvider statusProvider;
     private LanBroadcastEngine engine;
     private BlbxAdminService adminService;
+    private UpdateNotifier updateNotifier;
     private ControlPanelController controlPanelController;
     private BukkitGuiSessionManager guiSessionManager;
     private BukkitMenuRenderer menuRenderer;
@@ -115,7 +121,8 @@ public final class BukkitPluginRuntime {
                 new JvmNetworkInterfaceProvider(logger),
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
-                null
+                null,
+                ModrinthUpdateSource::new
         );
     }
 
@@ -130,7 +137,8 @@ public final class BukkitPluginRuntime {
             NetworkInterfaceProvider interfaceProvider,
             MulticastTransport transport,
             Clock clock,
-            ConfigStore customConfigStore
+            ConfigStore customConfigStore,
+            UpdateSource.Factory updateSources
     ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin must not be null");
         this.server = Objects.requireNonNull(server, "server must not be null");
@@ -143,6 +151,7 @@ public final class BukkitPluginRuntime {
         this.transport = Objects.requireNonNull(transport, "transport must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
+        this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
     }
 
     /**
@@ -198,7 +207,7 @@ public final class BukkitPluginRuntime {
                     LanBroadcastEngine.DEFAULT_DEBUG_LOG_THROTTLE_NANOS
             );
 
-            adminService = new DefaultBlbxAdminService(
+            DefaultBlbxAdminService defaultAdminService = new DefaultBlbxAdminService(
                     engine,
                     configStore,
                     interfaceProvider,
@@ -209,6 +218,15 @@ public final class BukkitPluginRuntime {
                     loadedConfig,
                     pluginVersion
             );
+            updateNotifier = new UpdateNotifier(
+                    pluginVersion,
+                    updateSources.create("bukkit", server.getBukkitVersion()),
+                    translationService,
+                    scheduler,
+                    logger
+            );
+            defaultAdminService.onConfigChanged(config -> updateNotifier.setEnabled(config.updateCheck()));
+            adminService = defaultAdminService;
 
             controlPanelController = new ControlPanelController(adminService, translationService);
             guiSessionManager = new BukkitGuiSessionManager(
@@ -272,6 +290,7 @@ public final class BukkitPluginRuntime {
                     false
             );
 
+            updateNotifier.setEnabled(loadedConfig.updateCheck());
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -362,6 +381,7 @@ public final class BukkitPluginRuntime {
         server.getPluginManager().registerEvents(statusProvider, plugin);
         server.getPluginManager().registerEvents(guiManager, plugin);
         server.getPluginManager().registerEvents(chatListener, plugin);
+        server.getPluginManager().registerEvents(new UpdateNoticeListener(updateNotifier, messageDispatcher), plugin);
     }
 
     private void registerCommands() {
@@ -378,6 +398,9 @@ public final class BukkitPluginRuntime {
 
     private void rollbackResources() {
         operational.set(false);
+        if (updateNotifier != null) {
+            updateNotifier.setEnabled(false);
+        }
 
         if (sessionPurgeTask != null) {
             try {

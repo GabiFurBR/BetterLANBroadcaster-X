@@ -12,6 +12,10 @@ debug: false
 # Enable anonymous metrics (bStats) when supported by the platform adapter.
 metrics-enabled: true
 
+# Tell the console and administrators when a new version is available on Modrinth.
+# Nothing is downloaded automatically.
+update-check: true
+
 # Automatically start LAN broadcasting when the server or proxy starts.
 broadcast-enabled: true
 

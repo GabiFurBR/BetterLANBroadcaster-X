@@ -100,6 +100,7 @@ menu:
     interval: "브로드캐스트 간격"
     debug: "디버그 로깅"
     metrics: "익명 통계 (bStats)"
+    update_check: "업데이트 알림"
     language: "활성 언어"
   network:
     title: "BLBX - 네트워크 설정"
@@ -136,3 +137,5 @@ menu:
     cancelled: "대기 중인 변경이 취소되었습니다."
     invalid: "제안된 값이 잘못되었습니다: {error}"
     no_pending: "적용할 대기 중인 변경 사항이 없습니다."
+update:
+  available: "BetterLANBroadcasterX {latest} 버전을 사용할 수 있습니다(현재 버전: {current}). 다운로드: {url}"

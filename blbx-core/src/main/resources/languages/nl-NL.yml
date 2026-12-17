@@ -100,6 +100,7 @@ menu:
     interval: "Uitzendinterval"
     debug: "Debug-logging"
     metrics: "Anonieme statistieken (bStats)"
+    update_check: "Updatemeldingen"
     language: "Actieve Taal"
   network:
     title: "BLBX - Netwerkinstellingen"
@@ -136,3 +137,5 @@ menu:
     cancelled: "Openstaande wijziging geannuleerd."
     invalid: "Voorgestelde waarde is ongeldig: {error}"
     no_pending: "Er is geen openstaande wijziging om toe te passen."
+update:
+  available: "BetterLANBroadcasterX {latest} is beschikbaar (je hebt {current}). Download: {url}"

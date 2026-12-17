@@ -4,6 +4,7 @@ import com.betterlanbroadcasterx.bungee.command.BungeeCommandAdapter;
 import com.betterlanbroadcasterx.bungee.panel.BungeeChatControlPanel;
 import com.betterlanbroadcasterx.bungee.platform.BungeeMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.bungee.platform.BungeeServerStatusProvider;
+import com.betterlanbroadcasterx.bungee.platform.UpdateNoticeListener;
 import com.betterlanbroadcasterx.bungee.scheduler.BungeePlatformScheduler;
 import com.betterlanbroadcasterx.core.BlbxIdentity;
 import com.betterlanbroadcasterx.core.admin.BlbxAdminService;
@@ -26,6 +27,9 @@ import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
+import com.betterlanbroadcasterx.core.update.ModrinthUpdateSource;
+import com.betterlanbroadcasterx.core.update.UpdateNotifier;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.api.plugin.PluginManager;
@@ -57,6 +61,7 @@ public final class BungeePluginRuntime {
     private final MulticastTransport transport;
     private final Clock clock;
     private final ConfigStore customConfigStore;
+    private final UpdateSource.Factory updateSources;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
@@ -67,6 +72,8 @@ public final class BungeePluginRuntime {
     private BungeeServerStatusProvider statusProvider;
     private LanBroadcastEngine engine;
     private BlbxAdminService adminService;
+    private UpdateNotifier updateNotifier;
+    private UpdateNoticeListener updateNoticeListener;
     private ControlPanelController controlPanelController;
     private TextControlPanelSessionManager panelSessionManager;
     private BungeeChatControlPanel chatControlPanel;
@@ -92,7 +99,8 @@ public final class BungeePluginRuntime {
                 new JvmNetworkInterfaceProvider(logger),
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
-                null
+                null,
+                ModrinthUpdateSource::new
         );
     }
 
@@ -105,7 +113,8 @@ public final class BungeePluginRuntime {
             NetworkInterfaceProvider interfaceProvider,
             MulticastTransport transport,
             Clock clock,
-            ConfigStore customConfigStore
+            ConfigStore customConfigStore,
+            UpdateSource.Factory updateSources
     ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin must not be null");
         this.proxyServer = Objects.requireNonNull(proxyServer, "proxyServer must not be null");
@@ -116,6 +125,7 @@ public final class BungeePluginRuntime {
         this.transport = Objects.requireNonNull(transport, "transport must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
+        this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
     }
 
     public void startup() throws IOException {
@@ -162,7 +172,7 @@ public final class BungeePluginRuntime {
                     LanBroadcastEngine.DEFAULT_DEBUG_LOG_THROTTLE_NANOS
             );
 
-            adminService = new DefaultBlbxAdminService(
+            DefaultBlbxAdminService defaultAdminService = new DefaultBlbxAdminService(
                     engine,
                     configStore,
                     interfaceProvider,
@@ -173,6 +183,15 @@ public final class BungeePluginRuntime {
                     loadedConfig,
                     pluginVersion
             );
+            updateNotifier = new UpdateNotifier(
+                    pluginVersion,
+                    updateSources.create("bungeecord", null),
+                    translationService,
+                    scheduler,
+                    logger
+            );
+            defaultAdminService.onConfigChanged(config -> updateNotifier.setEnabled(config.updateCheck()));
+            adminService = defaultAdminService;
 
             controlPanelController = new ControlPanelController(adminService, translationService);
             panelSessionManager = new TextControlPanelSessionManager(
@@ -202,7 +221,9 @@ public final class BungeePluginRuntime {
             if (pluginManager == null) {
                 throw new IllegalStateException("BungeeCord PluginManager is unavailable.");
             }
+            updateNoticeListener = new UpdateNoticeListener(updateNotifier);
             pluginManager.registerListener(plugin, chatControlPanel);
+            pluginManager.registerListener(plugin, updateNoticeListener);
             listenerRegistered = true;
 
             commandAdapter = new BungeeCommandAdapter(commandRouter, chatControlPanel, logger);
@@ -231,6 +252,7 @@ public final class BungeePluginRuntime {
                     false
             );
 
+            updateNotifier.setEnabled(loadedConfig.updateCheck());
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -290,6 +312,9 @@ public final class BungeePluginRuntime {
 
     private void rollbackResources() {
         operational.set(false);
+        if (updateNotifier != null) {
+            updateNotifier.setEnabled(false);
+        }
 
         if (sessionPurgeTask != null) {
             try {
@@ -323,6 +348,7 @@ public final class BungeePluginRuntime {
         if (listenerRegistered && pluginManager != null && chatControlPanel != null) {
             try {
                 pluginManager.unregisterListener(chatControlPanel);
+                pluginManager.unregisterListener(updateNoticeListener);
             } catch (RuntimeException exception) {
                 logger.warn("Error unregistering BungeeCord listener during cleanup.", exception);
             } finally {

@@ -21,13 +21,18 @@ import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 import com.betterlanbroadcasterx.core.ui.TerminalBannerRenderer;
+import com.betterlanbroadcasterx.core.update.ModrinthUpdateSource;
+import com.betterlanbroadcasterx.core.update.UpdateNotifier;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import com.betterlanbroadcasterx.sponge.command.SpongeCommandAdapter;
 import com.betterlanbroadcasterx.sponge.panel.SpongeChatControlPanel;
 import com.betterlanbroadcasterx.sponge.platform.SpongeMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.sponge.platform.SpongeServerStatusProvider;
 import com.betterlanbroadcasterx.sponge.scheduler.SpongePlatformScheduler;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.spongepowered.api.Game;
 import org.spongepowered.api.Server;
+import org.spongepowered.api.entity.living.player.server.ServerPlayer;
 import org.spongepowered.api.scheduler.Task;
 import org.spongepowered.plugin.PluginContainer;
 
@@ -50,6 +55,8 @@ public final class SpongePluginRuntime {
     public static final String SPONGE_DEFAULT_CONFIG_RESOURCE = "/sponge-default-config.yml";
     private static final Duration SESSION_PURGE_INTERVAL = Duration.ofMinutes(1);
     private static final long SHUTDOWN_WAIT_SECONDS = 3L;
+    private static final LegacyComponentSerializer CLICKABLE_LINKS =
+            LegacyComponentSerializer.builder().extractUrls().build();
 
     private final PluginContainer pluginContainer;
     private final Game game;
@@ -60,6 +67,7 @@ public final class SpongePluginRuntime {
     private final MulticastTransport transport;
     private final Clock clock;
     private final ConfigStore customConfigStore;
+    private final UpdateSource.Factory updateSources;
     private final Supplier<Task.Builder> taskBuilderSupplier;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
@@ -71,6 +79,7 @@ public final class SpongePluginRuntime {
     private SpongeServerStatusProvider statusProvider;
     private LanBroadcastEngine engine;
     private BlbxAdminService adminService;
+    private UpdateNotifier updateNotifier;
     private ControlPanelController controlPanelController;
     private TextControlPanelSessionManager panelSessionManager;
     private SpongeChatControlPanel chatControlPanel;
@@ -95,7 +104,8 @@ public final class SpongePluginRuntime {
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
                 null,
-                Task::builder
+                Task::builder,
+                ModrinthUpdateSource::new
         );
     }
 
@@ -109,7 +119,8 @@ public final class SpongePluginRuntime {
             MulticastTransport transport,
             Clock clock,
             ConfigStore customConfigStore,
-            Supplier<Task.Builder> taskBuilderSupplier
+            Supplier<Task.Builder> taskBuilderSupplier,
+            UpdateSource.Factory updateSources
     ) {
         this.pluginContainer = Objects.requireNonNull(pluginContainer, "pluginContainer must not be null");
         this.game = Objects.requireNonNull(game, "game must not be null");
@@ -120,6 +131,7 @@ public final class SpongePluginRuntime {
         this.transport = Objects.requireNonNull(transport, "transport must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
+        this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
         this.taskBuilderSupplier = Objects.requireNonNull(taskBuilderSupplier, "taskBuilderSupplier must not be null");
     }
 
@@ -182,7 +194,7 @@ public final class SpongePluginRuntime {
                     LanBroadcastEngine.DEFAULT_DEBUG_LOG_THROTTLE_NANOS
             );
 
-            adminService = new DefaultBlbxAdminService(
+            DefaultBlbxAdminService defaultAdminService = new DefaultBlbxAdminService(
                     engine,
                     configStore,
                     interfaceProvider,
@@ -193,6 +205,15 @@ public final class SpongePluginRuntime {
                     loadedConfig,
                     pluginVersion
             );
+            updateNotifier = new UpdateNotifier(
+                    pluginVersion,
+                    updateSources.create("sponge", minecraftVersion()),
+                    translationService,
+                    scheduler,
+                    logger
+            );
+            defaultAdminService.onConfigChanged(config -> updateNotifier.setEnabled(config.updateCheck()));
+            adminService = defaultAdminService;
 
             controlPanelController = new ControlPanelController(adminService, translationService);
             panelSessionManager = new TextControlPanelSessionManager(
@@ -239,6 +260,7 @@ public final class SpongePluginRuntime {
                     false
             );
 
+            updateNotifier.setEnabled(loadedConfig.updateCheck());
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -270,9 +292,13 @@ public final class SpongePluginRuntime {
         );
     }
 
-    public void onPlayerJoin() {
+    public void onPlayerJoin(ServerPlayer player) {
         if (statusProvider != null) {
             statusProvider.onPlayerJoin();
+        }
+        if (updateNotifier != null) {
+            updateNotifier.noticeFor(player::hasPermission)
+                    .ifPresent(notice -> player.sendMessage(CLICKABLE_LINKS.deserialize(notice)));
         }
     }
 
@@ -314,18 +340,26 @@ public final class SpongePluginRuntime {
     }
 
     private String resolvePlatformDescription() {
+        String minecraftVersion = minecraftVersion();
+        return minecraftVersion != null ? "Sponge (MC " + minecraftVersion + ")" : "Sponge";
+    }
+
+    private String minecraftVersion() {
         try {
             if (game.platform() != null && game.platform().minecraftVersion() != null) {
-                return "Sponge (MC " + game.platform().minecraftVersion().name() + ")";
+                return game.platform().minecraftVersion().name();
             }
         } catch (RuntimeException ignored) {
-            // Fall back to default descriptor when platform metadata is unavailable in mocks.
+            // Platform metadata is unavailable in mocks.
         }
-        return "Sponge";
+        return null;
     }
 
     private void rollbackResources() {
         operational.set(false);
+        if (updateNotifier != null) {
+            updateNotifier.setEnabled(false);
+        }
 
         if (sessionPurgeTask != null) {
             try {

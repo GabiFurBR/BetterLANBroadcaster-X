@@ -314,6 +314,12 @@ public final class ControlPanelController {
                 proposedDisplay = Boolean.toString(value);
                 builder.metricsEnabled(value);
             }
+            case "update-check" -> {
+                boolean value = parseStrictBoolean(proposedValue);
+                currentDisplay = Boolean.toString(current.updateCheck());
+                proposedDisplay = Boolean.toString(value);
+                builder.updateCheck(value);
+            }
             case "language" -> {
                 SupportedLocale target = SupportedLocale.parse(proposedValue)
                         .orElseThrow(() -> new ConfigValidationException("Unsupported locale: " + proposedValue));
@@ -639,6 +645,17 @@ public final class ControlPanelController {
                     true
             ));
         }
+
+        entries.add(new MenuEntry(
+                20,
+                "general.update_check",
+                config.updateCheck() ? MenuIcon.TOGGLE_ON : MenuIcon.TOGGLE_OFF,
+                translationService.translate("menu.general.update_check"),
+                List.of(enabledLabel(config.updateCheck())),
+                MenuAction.stageEdit("update-check", Boolean.toString(!config.updateCheck()), false),
+                config.updateCheck(),
+                true
+        ));
 
         entries.add(new MenuEntry(
                 22,

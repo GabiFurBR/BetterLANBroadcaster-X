@@ -37,6 +37,7 @@ public final class YamlConfigStore implements ConfigStore {
     public static final String KEY_LANGUAGE = "language";
     public static final String KEY_DEBUG = "debug";
     public static final String KEY_METRICS_ENABLED = "metrics-enabled";
+    public static final String KEY_UPDATE_CHECK = "update-check";
     public static final String KEY_BROADCAST_ENABLED = "broadcast-enabled";
     public static final String KEY_BROADCAST_DELAY_MS = "broadcast-delay-ms";
     public static final String KEY_BROADCAST_PORT = "broadcast-port";
@@ -185,6 +186,7 @@ public final class YamlConfigStore implements ConfigStore {
         boolean debug = readBoolean(document, KEY_DEBUG, defaults.debug());
         String language = readString(document, KEY_LANGUAGE, defaults.language());
         boolean metricsEnabled = readBoolean(document, KEY_METRICS_ENABLED, defaults.metricsEnabled());
+        boolean updateCheck = readBoolean(document, KEY_UPDATE_CHECK, defaults.updateCheck());
 
         return new BroadcastConfig(
                 broadcastEnabled,
@@ -198,7 +200,8 @@ public final class YamlConfigStore implements ConfigStore {
                 motd,
                 debug,
                 language,
-                metricsEnabled
+                metricsEnabled,
+                updateCheck
         );
     }
 
@@ -206,6 +209,7 @@ public final class YamlConfigStore implements ConfigStore {
         document.set(KEY_LANGUAGE, config.language());
         document.set(KEY_DEBUG, config.debug());
         document.set(KEY_METRICS_ENABLED, config.metricsEnabled());
+        document.set(KEY_UPDATE_CHECK, config.updateCheck());
         document.set(KEY_BROADCAST_ENABLED, config.broadcastEnabled());
         document.set(KEY_BROADCAST_DELAY_MS, config.broadcastIntervalMs());
         document.set(KEY_BROADCAST_PORT, config.serverPort());

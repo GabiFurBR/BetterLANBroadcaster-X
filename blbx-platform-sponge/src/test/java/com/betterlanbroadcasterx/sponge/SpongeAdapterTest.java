@@ -9,6 +9,7 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.update.UpdateSource;
 import com.betterlanbroadcasterx.core.protocol.LanBroadcastPacket;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.sponge.command.SpongeCommandAdapter;
@@ -68,6 +69,8 @@ import static org.mockito.Mockito.when;
 
 class SpongeAdapterTest {
 
+    private static final UpdateSource.Factory NO_UPDATES = (loader, minecraftVersion) -> UpdateSource.none();
+
     @TempDir
     Path tempDir;
 
@@ -88,7 +91,8 @@ class SpongeAdapterTest {
                 transport,
                 Clock.systemUTC(),
                 null,
-                SpongeAdapterTest::mockTaskBuilder
+                SpongeAdapterTest::mockTaskBuilder,
+                NO_UPDATES
         );
 
         runtime.startup(server);
@@ -122,7 +126,8 @@ class SpongeAdapterTest {
                 transport,
                 Clock.systemUTC(),
                 null,
-                SpongeAdapterTest::mockTaskBuilder
+                SpongeAdapterTest::mockTaskBuilder,
+                NO_UPDATES
         );
 
         assertThrows(IOException.class, () -> runtime.startup(mockServer(25565, 0, 20)));
@@ -188,7 +193,8 @@ class SpongeAdapterTest {
                 transport,
                 Clock.systemUTC(),
                 null,
-                SpongeAdapterTest::mockTaskBuilder
+                SpongeAdapterTest::mockTaskBuilder,
+                NO_UPDATES
         );
 
         try {
@@ -232,7 +238,8 @@ class SpongeAdapterTest {
                 mock(MulticastTransport.class),
                 clock,
                 null,
-                SpongeAdapterTest::mockTaskBuilder
+                SpongeAdapterTest::mockTaskBuilder,
+                NO_UPDATES
         );
 
         try {

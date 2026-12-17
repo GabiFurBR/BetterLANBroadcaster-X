@@ -14,6 +14,10 @@ debug: false
 # Enable anonymous metrics (bStats): https://bstats.org/plugin/velocity/BetterLANBroadcaster%20Velocity/34465
 metrics-enabled: true
 
+# Tell the console and administrators when a new version is available on Modrinth.
+# Nothing is downloaded automatically.
+update-check: true
+
 # Automatically start LAN broadcasting when the Velocity proxy starts.
 broadcast-enabled: true
 

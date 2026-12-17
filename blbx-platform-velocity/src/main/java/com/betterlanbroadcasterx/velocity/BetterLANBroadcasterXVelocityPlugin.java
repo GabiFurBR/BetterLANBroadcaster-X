@@ -5,6 +5,7 @@ import com.betterlanbroadcasterx.velocity.platform.VelocityBlbxLogger;
 import com.betterlanbroadcasterx.velocity.platform.VelocityMetrics;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
@@ -64,6 +65,13 @@ public final class BetterLANBroadcasterXVelocityPlugin {
     @Subscribe
     public void onProxyShutdown(ProxyShutdownEvent event) {
         runtime.shutdown();
+    }
+
+    @Subscribe
+    public void onServerPostConnect(ServerPostConnectEvent event) {
+        if (event.getPreviousServer() == null) {
+            runtime.onPlayerJoin(event.getPlayer());
+        }
     }
 
     public VelocityPluginRuntime runtime() {
