@@ -21,7 +21,7 @@ class BroadcastConfigTest {
     void defaultsAreValidAndProtocolCompatible() {
         BroadcastConfig defaults = BroadcastConfig.defaults();
 
-        assertFalse(defaults.broadcastEnabled());
+        assertTrue(defaults.broadcastEnabled());
         assertEquals(LanDiscoveryProtocol.DEFAULT_INTERVAL_MS, defaults.broadcastIntervalMs());
         assertEquals(0, defaults.serverPort());
         assertTrue(defaults.isAutoPort());
@@ -33,7 +33,7 @@ class BroadcastConfigTest {
         assertTrue(defaults.networkInterfaceExcludes().isEmpty());
         assertEquals("A Minecraft Server", defaults.motd());
         assertFalse(defaults.debug());
-        assertEquals("en", defaults.language());
+        assertEquals("auto", defaults.language());
         assertTrue(defaults.metricsEnabled());
     }
 

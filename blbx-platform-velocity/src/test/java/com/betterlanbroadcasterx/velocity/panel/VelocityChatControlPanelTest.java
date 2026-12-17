@@ -75,6 +75,11 @@ class VelocityChatControlPanelTest {
             }
 
             @Override
+            public CompletableFuture<Void> startWithRetry(BroadcastConfig config) {
+                return start(config);
+            }
+
+            @Override
             public CompletableFuture<Void> reconfigure(BroadcastConfig config) {
                 return CompletableFuture.completedFuture(null);
             }

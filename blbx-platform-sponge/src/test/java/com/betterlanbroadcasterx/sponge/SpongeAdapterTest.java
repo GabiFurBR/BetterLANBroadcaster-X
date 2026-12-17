@@ -72,7 +72,7 @@ class SpongeAdapterTest {
     Path tempDir;
 
     @Test
-    void startupGeneratesPtBrConfigAndLangFilesAndShutsDownIdempotently() throws Exception {
+    void startupGeneratesDefaultConfigAndLangFilesAndShutsDownIdempotently() throws Exception {
         Game game = mockGame();
         Server server = mockServer(25569, 3, 40);
         PluginContainer container = mock(PluginContainer.class);
@@ -93,9 +93,9 @@ class SpongeAdapterTest {
 
         runtime.startup(server);
         assertTrue(runtime.isOperational());
-        assertEquals(SupportedLocale.PT_BR, runtime.adminService().activeLocale());
+        assertEquals(SupportedLocale.resolveConfigured("auto"), runtime.adminService().activeLocale());
         assertTrue(Files.isRegularFile(tempDir.resolve("config.yml")));
-        assertTrue(Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8).contains("language: pt-BR"));
+        assertTrue(Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8).contains("language: auto"));
         assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("pt-BR.yml")));
 
         runtime.shutdown();
@@ -392,9 +392,12 @@ class SpongeAdapterTest {
     }
 
     private static void flushScheduler(SpongePlatformScheduler scheduler) throws Exception {
-        CountDownLatch barrier = new CountDownLatch(1);
-        scheduler.runAsync(barrier::countDown);
-        assertTrue(barrier.await(3, TimeUnit.SECONDS));
+        // Each step of a save (reconfigure, write, render) queues the next one on the same worker.
+        for (int step = 0; step < 5; step++) {
+            CountDownLatch barrier = new CountDownLatch(1);
+            scheduler.runAsync(barrier::countDown);
+            assertTrue(barrier.await(3, TimeUnit.SECONDS));
+        }
     }
 
     private static Game mockGame() {

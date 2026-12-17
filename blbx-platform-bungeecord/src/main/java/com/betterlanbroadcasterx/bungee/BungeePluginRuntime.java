@@ -232,7 +232,7 @@ public final class BungeePluginRuntime {
             );
 
             if (loadedConfig.broadcastEnabled()) {
-                engine.start(loadedConfig).whenComplete((ignored, error) -> {
+                engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
                         logger.error("Automatic LAN multicast broadcast failed to start on BungeeCord.", error);
                     }

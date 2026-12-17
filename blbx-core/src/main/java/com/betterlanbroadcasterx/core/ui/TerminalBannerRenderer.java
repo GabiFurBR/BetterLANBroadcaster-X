@@ -333,7 +333,7 @@ public final class TerminalBannerRenderer {
             String portSuffix = boundPort > 0 ? " (port " + boundPort + ")" : "";
             String netDetail = autoBroadcastEnabled
                     ? "Broadcasting" + portSuffix
-                    : "Ready — idle" + portSuffix;
+                    : "Off — run /blb start" + portSuffix;
 
             return new StartupBannerInfo(
                     version != null ? version : "unknown",

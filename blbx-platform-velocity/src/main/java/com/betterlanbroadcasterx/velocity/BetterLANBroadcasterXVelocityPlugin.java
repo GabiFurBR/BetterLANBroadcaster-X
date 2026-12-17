@@ -2,6 +2,7 @@ package com.betterlanbroadcasterx.velocity;
 
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.velocity.platform.VelocityBlbxLogger;
+import com.betterlanbroadcasterx.velocity.platform.VelocityMetrics;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
@@ -9,6 +10,7 @@ import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
+import org.bstats.velocity.Metrics;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -36,7 +38,8 @@ public final class BetterLANBroadcasterXVelocityPlugin {
     public BetterLANBroadcasterXVelocityPlugin(
             ProxyServer proxyServer,
             Logger logger,
-            @DataDirectory Path dataDirectory
+            @DataDirectory Path dataDirectory,
+            Metrics.Factory metricsFactory
     ) {
         this.blbxLogger = new VelocityBlbxLogger(logger);
         this.runtime = new VelocityPluginRuntime(
@@ -44,7 +47,8 @@ public final class BetterLANBroadcasterXVelocityPlugin {
                 proxyServer,
                 dataDirectory,
                 VelocityBuildMetadata.VERSION,
-                this.blbxLogger
+                this.blbxLogger,
+                () -> metricsFactory.make(this, VelocityMetrics.BSTATS_PLUGIN_ID)::shutdown
         );
     }
 

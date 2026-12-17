@@ -178,7 +178,7 @@ class YamlConfigStoreTest {
 
         assertEquals("Legacy Server", loaded.motd());
         assertEquals(25566, loaded.serverPort());
-        assertFalse(loaded.broadcastEnabled());
+        assertTrue(loaded.broadcastEnabled());
         assertEquals(1500L, loaded.broadcastIntervalMs());
         assertEquals("224.0.2.60", loaded.multicastAddress());
         assertEquals(4445, loaded.multicastPort());

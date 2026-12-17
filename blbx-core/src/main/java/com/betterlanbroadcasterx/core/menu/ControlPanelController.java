@@ -54,8 +54,21 @@ public final class ControlPanelController {
 
     private final BlbxAdminService adminService;
     private final TranslationService translationService;
+    private final boolean metricsSupported;
 
     public ControlPanelController(BlbxAdminService adminService, TranslationService translationService) {
+        this(adminService, translationService, false);
+    }
+
+    /**
+     * @param metricsSupported whether this platform really collects bStats; the toggle is hidden otherwise
+     */
+    public ControlPanelController(
+            BlbxAdminService adminService,
+            TranslationService translationService,
+            boolean metricsSupported
+    ) {
+        this.metricsSupported = metricsSupported;
         this.adminService = Objects.requireNonNull(adminService, "adminService must not be null");
         this.translationService = Objects.requireNonNull(translationService, "translationService must not be null");
     }
@@ -614,16 +627,18 @@ public final class ControlPanelController {
                 true
         ));
 
-        entries.add(new MenuEntry(
-                16,
-                "general.metrics",
-                config.metricsEnabled() ? MenuIcon.TOGGLE_ON : MenuIcon.TOGGLE_OFF,
-                translationService.translate("menu.general.metrics"),
-                List.of(enabledLabel(config.metricsEnabled())),
-                MenuAction.stageEdit("metrics-enabled", Boolean.toString(!config.metricsEnabled()), false),
-                config.metricsEnabled(),
-                true
-        ));
+        if (metricsSupported) {
+            entries.add(new MenuEntry(
+                    16,
+                    "general.metrics",
+                    config.metricsEnabled() ? MenuIcon.TOGGLE_ON : MenuIcon.TOGGLE_OFF,
+                    translationService.translate("menu.general.metrics"),
+                    List.of(enabledLabel(config.metricsEnabled())),
+                    MenuAction.stageEdit("metrics-enabled", Boolean.toString(!config.metricsEnabled()), false),
+                    config.metricsEnabled(),
+                    true
+            ));
+        }
 
         entries.add(new MenuEntry(
                 22,

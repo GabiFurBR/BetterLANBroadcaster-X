@@ -2,19 +2,20 @@
 # BetterLANBroadcasterX (BLBX) - Velocity Configuration
 # ============================================================
 
-# Language code for plugin messages (default for new installations: pt-BR).
+# Language code for plugin messages.
+# auto = use the operating system language, or English when it is not supported.
 # Supported: en-US, pt-BR, pt-PT, es-ES, es-MX, fr-FR, de-DE, it-IT, nl-NL,
 #            pl-PL, ru-RU, uk-UA, tr-TR, zh-CN, zh-TW, ja-JP, ko-KR, id-ID
-language: pt-BR
+language: auto
 
 # Enable diagnostic logging (rate-limited).
 debug: false
 
-# Enable anonymous metrics (bStats) when supported and registered in future releases.
+# Enable anonymous metrics (bStats): https://bstats.org/plugin/velocity/BetterLANBroadcaster%20Velocity/34465
 metrics-enabled: true
 
 # Automatically start LAN broadcasting when the Velocity proxy starts.
-broadcast-enabled: false
+broadcast-enabled: true
 
 # Interval between LAN multicast packets, in milliseconds (50 .. 86400000).
 # 1500 ms matches Minecraft's native LAN pinger cadence.

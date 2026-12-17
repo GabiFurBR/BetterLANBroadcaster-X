@@ -3,7 +3,8 @@
 # ============================================================
 
 # Language code for plugin messages.
-language: en
+# auto = use the operating system language, or English when it is not supported.
+language: auto
 
 # Enable diagnostic logging (rate-limited).
 debug: false
@@ -12,7 +13,7 @@ debug: false
 metrics-enabled: true
 
 # Automatically start LAN broadcasting when the server or proxy starts.
-broadcast-enabled: false
+broadcast-enabled: true
 
 # Interval between LAN multicast packets, in milliseconds (50 .. 86400000).
 # 1500 ms matches Minecraft's native LAN pinger cadence.

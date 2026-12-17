@@ -1,6 +1,7 @@
 package com.betterlanbroadcasterx.core.network;
 
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
+import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -9,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,10 +45,56 @@ class NioDatagramMulticastTransportTest {
     }
 
     @Test
+    @DisplayName("Logs a persistent interface failure once instead of on every attempt")
+    void logsRepeatedInterfaceFailureOnce() {
+        WarningCounter logger = new WarningCounter();
+        NioDatagramMulticastTransport transport = new NioDatagramMulticastTransport(logger);
+        NetworkInterfaceDescriptor missingNic = new NetworkInterfaceDescriptor(
+                "blbx-nonexistent-nic-9999", null, List.of("192.0.2.10"), true, false, true, false, false
+        );
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertThrows(IOException.class, () -> transport.open(BroadcastConfig.defaults(), List.of(missingNic)));
+        }
+
+        assertEquals(1, logger.warnings);
+    }
+
+    @Test
     @DisplayName("JvmNetworkInterfaceProvider enumerates host interfaces safely without throwing on normal hosts")
     void jvmProviderEnumeratesSafely() {
         JvmNetworkInterfaceProvider provider = new JvmNetworkInterfaceProvider();
         List<NetworkInterfaceDescriptor> listed = assertDoesNotThrow(provider::listInterfaces);
         assertTrue(listed != null);
+    }
+
+    private static final class WarningCounter implements BlbxLogger {
+        private int warnings;
+
+        @Override
+        public void info(String message) {
+        }
+
+        @Override
+        public void warn(String message) {
+            warnings++;
+        }
+
+        @Override
+        public void warn(String message, Throwable cause) {
+            warnings++;
+        }
+
+        @Override
+        public void error(String message) {
+        }
+
+        @Override
+        public void error(String message, Throwable cause) {
+        }
+
+        @Override
+        public void debug(String message) {
+        }
     }
 }

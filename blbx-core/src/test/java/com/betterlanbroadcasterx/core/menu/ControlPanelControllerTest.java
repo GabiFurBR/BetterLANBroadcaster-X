@@ -203,6 +203,24 @@ class ControlPanelControllerTest {
         assertEquals("A Minecraft Server", harness.adminService.currentConfig().motd());
     }
 
+    @Test
+    @DisplayName("Shows the bStats toggle only on platforms that really collect metrics")
+    void metricsToggleOnlyWhenSupported() throws IOException {
+        PanelHarness harness = createHarness();
+        ControlPanelController withMetrics =
+                new ControlPanelController(harness.adminService, new YamlTranslationService(), true);
+
+        assertFalse(hasMetricsToggle(harness.controller));
+        assertTrue(hasMetricsToggle(withMetrics));
+    }
+
+    private static boolean hasMetricsToggle(ControlPanelController controller) {
+        ControlPanelSession session = new ControlPanelSession("admin");
+        session.navigateTo(MenuSection.GENERAL_SETTINGS);
+        return controller.render(ADMIN, session).join().updatedView().entries().stream()
+                .anyMatch(entry -> entry.id().equals("general.metrics"));
+    }
+
     private PanelHarness createHarness() throws IOException {
         Path configFile = tempDir.resolve("config.yml");
         BroadcastConfig initial = BroadcastConfig.builder().language(SupportedLocale.EN_US.code()).build();

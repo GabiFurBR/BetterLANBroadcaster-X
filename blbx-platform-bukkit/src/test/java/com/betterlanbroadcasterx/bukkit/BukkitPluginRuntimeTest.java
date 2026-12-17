@@ -61,7 +61,7 @@ class BukkitPluginRuntimeTest {
     Path tempDir;
 
     @Test
-    void spigotRuntimeSelectsPureBukkitAdaptersAndGeneratesPtBrConfig() throws Exception {
+    void spigotRuntimeSelectsPureBukkitAdaptersAndGeneratesDefaultConfig() throws Exception {
         Server server = mockStandardServer("CraftBukkit", "git-Spigot-1.18.2");
         Plugin plugin = mockEnabledPlugin();
         PluginCommand pluginCommand = mock(PluginCommand.class);
@@ -95,14 +95,14 @@ class BukkitPluginRuntimeTest {
             assertFalse(runtime.scheduler().isFolia());
             assertInstanceOf(LegacyBukkitMenuRenderer.class, runtime.menuRenderer());
             assertInstanceOf(LegacyBukkitChatListener.class, runtime.chatListener());
-            assertEquals(SupportedLocale.PT_BR, runtime.adminService().activeLocale());
+            assertEquals(SupportedLocale.resolveConfigured("auto"), runtime.adminService().activeLocale());
             assertTrue(Files.isRegularFile(tempDir.resolve("config.yml")));
             assertTrue(Files.isDirectory(tempDir.resolve("lang")));
             assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("pt-BR.yml")));
             assertTrue(Files.isRegularFile(tempDir.resolve("lang").resolve("en-US.yml")));
 
             String generatedConfig = Files.readString(tempDir.resolve("config.yml"), StandardCharsets.UTF_8);
-            assertTrue(generatedConfig.contains("language: pt-BR"));
+            assertTrue(generatedConfig.contains("language: auto"));
 
             verify(pluginCommand).setExecutor(any(CommandExecutor.class));
             verify(pluginCommand).setTabCompleter(any(TabCompleter.class));

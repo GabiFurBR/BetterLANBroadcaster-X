@@ -1,6 +1,6 @@
 # Arquitetura do BetterLANBroadcasterX (BLBX 2.1)
 
-Este documento descreve a arquitetura consolidada do **BetterLANBroadcasterX (BLBX 2.1.0)**, estruturada em **5 módulos Gradle** (`blbx-core` + 4 adaptadores de plataforma independentes) que produzem **4 artefatos distributáveis** — consolidando todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) em um único JAR.
+Este documento descreve a arquitetura consolidada do **BetterLANBroadcasterX (BLBX 2.1.1)**, estruturada em **5 módulos Gradle** (`blbx-core` + 4 adaptadores de plataforma independentes) que produzem **4 artefatos distributáveis** — consolidando todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) em um único JAR.
 
 ---
 
@@ -8,7 +8,7 @@ Este documento descreve a arquitetura consolidada do **BetterLANBroadcasterX (BL
 
 ```text
 BetterLANBroadcasterX/
-├── build.gradle.kts                  # Convenções globais, versão 2.1.0, Java 17 (--release 17), builds reproduzíveis, JUnit 5
+├── build.gradle.kts                  # Convenções globais, versão 2.1.1, Java 17 (--release 17), builds reproduzíveis, JUnit 5
 ├── settings.gradle.kts               # 5 submódulos: core, bukkit, velocity, bungeecord, sponge
 ├── .github/workflows/ci.yml          # CI multi-JDK (17 e 21), testes, verificadores de artefatos e upload de JARs
 ├── gradle/
@@ -56,11 +56,11 @@ BetterLANBroadcasterX/
 
 | Módulo | Depende de | Artefato final |
 | :--- | :--- | :--- |
-| `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.1.0.jar` (biblioteca interna) |
-| `blbx-platform-bukkit` | `blbx-core`, `paper-api:1.20.4-R0.1-SNAPSHOT` (`compileOnly`) | `BetterLANBroadcasterX-2.1.0.jar` |
-| `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.1.0.jar` |
-| `blbx-platform-bungeecord` | `blbx-core`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.1.0.jar` |
-| `blbx-platform-sponge` | `blbx-core`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.1.0.jar` |
+| `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.1.1.jar` (biblioteca interna) |
+| `blbx-platform-bukkit` | `blbx-core`, `paper-api:1.20.4-R0.1-SNAPSHOT` (`compileOnly`) | `BetterLANBroadcasterX-2.1.1.jar` |
+| `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.1.1.jar` |
+| `blbx-platform-bungeecord` | `blbx-core`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.1.1.jar` |
+| `blbx-platform-sponge` | `blbx-core`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.1.1.jar` |
 
 Todos os 4 artefatos distributáveis relocam `dev.dejvokep.boostedyaml` → `com.betterlanbroadcasterx.libs.boostedyaml`, removem assinaturas e `META-INF/maven/**` + `META-INF/versions/*/module-info.class`, e são auditados automaticamente durante `./gradlew check`.
 
@@ -81,7 +81,7 @@ Na versão **2.1**, o módulo `:blbx-platform-paper` foi consolidado em `:blbx-p
    - Em servidores Bukkit/Spigot/CraftBukkit, nenhuma classe de `compat/paper` é carregada pela JVM; o plugin usa `BukkitMainThreadScheduler`, `LegacyBukkitMenuRenderer`, `LegacyBukkitChatListener`, `BukkitMessageDispatcher.legacy()` e `LegacyColorFormatter`.
    - Em servidores Paper/Purpur, o plugin ativa automaticamente `PaperAdventureMenuRenderer` (24-bit RGB), `PaperAsyncChatListener` (`AsyncChatEvent`), `PaperAdventureMessageDispatcher` e `PaperMiniMessageBridge`.
 4. **Verificação automática de constant pool em build (`VerifyBukkitArtifactTask`):**
-   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.1.0.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
+   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.1.1.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
 
 ---
 
@@ -107,6 +107,8 @@ Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado:
    - Se a inicialização falhar após `transport.open(...)`, o transporte recém-aberto é fechado imediatamente no bloco de erro, evitando vazamento de sockets.
    - `reconfigure()` reabre automaticamente o transporte se a configuração de rede mudar **ou** se `transport.activeInterfaces()` estiver vazio (auto-recuperação no `/blb reload`).
    - Ciclos repetidos de `start()` / `stop()` cancelam tarefas anteriores, limpam cache de payload, fecham todos os canais e reiniciam o throttle de recuperação.
+   - `startWithRetry()` mantém novas tentativas a cada 10 segundos quando a rede ainda não está pronta; `stop()` e `shutdown()` as cancelam.
+   - Em execução, as interfaces selecionadas são comparadas com as do host a cada 15 segundos, e os canais só são reabertos se houver mudança.
    - `sendAll()` trata `ClosedChannelException` de forma limpa em encerramentos concorrentes.
 3. **Serviço administrativo serializado (`DefaultBlbxAdminService`):**
    - Todas as mutações de estado (`startBroadcasting`, `stopBroadcasting`, `reloadAll`, `applyConfig`, `updateConfig`, `selectLanguage`) são encadeadas em fila lock-free (`mutationTail`), impedindo *lost updates* entre cliques concorrentes no painel e comandos sem bloquear threads do servidor.

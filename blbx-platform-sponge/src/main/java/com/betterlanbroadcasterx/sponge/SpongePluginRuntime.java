@@ -125,7 +125,7 @@ public final class SpongePluginRuntime {
 
     /**
      * Initializes config, i18n, admin services, Control Panel, and command adapter.
-     * Safe to invoke before or during {@code RegisterCommandEvent} and {@code StartingEngineEvent<Server>}.
+     * Safe to invoke before or during {@code RegisterCommandEvent} and {@code StartedEngineEvent<Server>}.
      */
     public void startup(Server server) throws IOException {
         Objects.requireNonNull(server, "server must not be null");
@@ -240,7 +240,7 @@ public final class SpongePluginRuntime {
             );
 
             if (loadedConfig.broadcastEnabled()) {
-                engine.start(loadedConfig).whenComplete((ignored, error) -> {
+                engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
                         logger.error("Automatic LAN multicast broadcast failed to start on Sponge.", error);
                     }
@@ -316,12 +316,12 @@ public final class SpongePluginRuntime {
     private String resolvePlatformDescription() {
         try {
             if (game.platform() != null && game.platform().minecraftVersion() != null) {
-                return "SpongeAPI 10 (MC " + game.platform().minecraftVersion().name() + ")";
+                return "Sponge (MC " + game.platform().minecraftVersion().name() + ")";
             }
         } catch (RuntimeException ignored) {
             // Fall back to default descriptor when platform metadata is unavailable in mocks.
         }
-        return "SpongeAPI 10";
+        return "Sponge";
     }
 
     private void rollbackResources() {
