@@ -1,0 +1,25 @@
+license = "GPL-3.0-or-later"
+issueTrackerURL = "https://github.com/GabiFurBR/BetterLANBroadcaster-X/issues"
+
+[[mods]]
+modId = "betterlanbroadcasterx"
+version = "${version}"
+displayName = "BetterLANBroadcasterX"
+displayURL = "https://modrinth.com/plugin/betterlanbroadcaster-x"
+authors = "GabiFurBR"
+credits = "Based on BetterLANBroadcaster by myxxr"
+description = "Shows your dedicated server in the Multiplayer screen of every player on the same LAN."
+
+[[dependencies.betterlanbroadcasterx]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.betterlanbroadcasterx]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1,)"
+ordering = "NONE"
+side = "SERVER"
