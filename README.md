@@ -19,6 +19,12 @@
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0" />
 </p>
 
+<p align="center">
+  📖 <strong>Wiki:</strong>
+  <a href="https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki/In%C3%ADcio">Português</a> ·
+  <a href="https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki">English</a>
+</p>
+
 ---
 
 ## Visão geral
@@ -156,6 +162,8 @@ Para detalhes completos dos contratos e fluxos internos, consulte [docs/architec
 4. Pronto: a transmissão já começa ligada e o servidor aparece na tela **Multiplayer** da rede local. Para desligar, use `/blb stop`.
 
 > **Atualizando da 2.1.0 ou anterior?** Seu `config.yml` é mantido. Se ele tiver `broadcast-enabled: false`, execute `/blb start` uma vez.
+
+O passo a passo de cada plataforma, todas as opções do `config.yml` e a solução de problemas estão na [wiki](https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki/In%C3%ADcio).
 
 ### Comandos e permissões
 
