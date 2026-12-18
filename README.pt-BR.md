@@ -48,17 +48,17 @@ Um comando muda o texto da lista, com cores e valores do servidor:
 ## Qual arquivo baixar?
 
 <p>
-  <img src="assets/badges/bukkit.svg" alt="Disponível para Bukkit" height="48" />
-  <img src="assets/badges/spigot.svg" alt="Disponível para Spigot" height="48" />
-  <img src="assets/badges/paper.svg" alt="Disponível para Paper" height="48" />
-  <img src="assets/badges/purpur.svg" alt="Disponível para Purpur" height="48" />
-  <img src="assets/badges/folia.svg" alt="Disponível para Folia" height="48" />
-  <img src="assets/badges/sponge.svg" alt="Disponível para Sponge" height="48" />
-  <img src="assets/badges/velocity.svg" alt="Disponível para Velocity" height="48" />
-  <img src="assets/badges/bungeecord.svg" alt="Disponível para BungeeCord" height="48" />
-  <img src="assets/badges/waterfall.svg" alt="Disponível para Waterfall" height="48" />
-  <img src="assets/badges/fabric.svg" alt="Disponível para Fabric" height="48" />
-  <img src="assets/badges/neoforge.svg" alt="Disponível para NeoForge" height="48" />
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=bukkit"><img src="assets/badges/bukkit.svg" alt="Disponível para Bukkit" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=spigot"><img src="assets/badges/spigot.svg" alt="Disponível para Spigot" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=paper"><img src="assets/badges/paper.svg" alt="Disponível para Paper" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=purpur"><img src="assets/badges/purpur.svg" alt="Disponível para Purpur" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=folia"><img src="assets/badges/folia.svg" alt="Disponível para Folia" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=sponge"><img src="assets/badges/sponge.svg" alt="Disponível para Sponge" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=velocity"><img src="assets/badges/velocity.svg" alt="Disponível para Velocity" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=bungeecord"><img src="assets/badges/bungeecord.svg" alt="Disponível para BungeeCord" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=waterfall"><img src="assets/badges/waterfall.svg" alt="Disponível para Waterfall" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=fabric"><img src="assets/badges/fabric.svg" alt="Disponível para Fabric" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=neoforge"><img src="assets/badges/neoforge.svg" alt="Disponível para NeoForge" height="48" /></a>
 </p>
 
 Baixe no [Modrinth](https://modrinth.com/plugin/betterlanbroadcaster-x) ou nas [releases do GitHub](https://github.com/GabiFurBR/BetterLANBroadcaster-X/releases). Nos nomes abaixo, `*` é a versão.
