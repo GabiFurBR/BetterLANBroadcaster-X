@@ -48,17 +48,17 @@
 ## 应该下载哪个文件？
 
 <p>
-  <img src="assets/badges/bukkit.svg" alt="支持 Bukkit" height="48" />
-  <img src="assets/badges/spigot.svg" alt="支持 Spigot" height="48" />
-  <img src="assets/badges/paper.svg" alt="支持 Paper" height="48" />
-  <img src="assets/badges/purpur.svg" alt="支持 Purpur" height="48" />
-  <img src="assets/badges/folia.svg" alt="支持 Folia" height="48" />
-  <img src="assets/badges/sponge.svg" alt="支持 Sponge" height="48" />
-  <img src="assets/badges/velocity.svg" alt="支持 Velocity" height="48" />
-  <img src="assets/badges/bungeecord.svg" alt="支持 BungeeCord" height="48" />
-  <img src="assets/badges/waterfall.svg" alt="支持 Waterfall" height="48" />
-  <img src="assets/badges/fabric.svg" alt="支持 Fabric" height="48" />
-  <img src="assets/badges/neoforge.svg" alt="支持 NeoForge" height="48" />
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=bukkit"><img src="assets/badges/bukkit.svg" alt="支持 Bukkit" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=spigot"><img src="assets/badges/spigot.svg" alt="支持 Spigot" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=paper"><img src="assets/badges/paper.svg" alt="支持 Paper" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=purpur"><img src="assets/badges/purpur.svg" alt="支持 Purpur" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=folia"><img src="assets/badges/folia.svg" alt="支持 Folia" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=sponge"><img src="assets/badges/sponge.svg" alt="支持 Sponge" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=velocity"><img src="assets/badges/velocity.svg" alt="支持 Velocity" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=bungeecord"><img src="assets/badges/bungeecord.svg" alt="支持 BungeeCord" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=waterfall"><img src="assets/badges/waterfall.svg" alt="支持 Waterfall" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=fabric"><img src="assets/badges/fabric.svg" alt="支持 Fabric" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=neoforge"><img src="assets/badges/neoforge.svg" alt="支持 NeoForge" height="48" /></a>
 </p>
 
 可从 [Modrinth](https://modrinth.com/plugin/betterlanbroadcaster-x) 或 [GitHub Releases](https://github.com/GabiFurBR/BetterLANBroadcaster-X/releases) 下载。下表文件名中的 `*` 代表版本号。
