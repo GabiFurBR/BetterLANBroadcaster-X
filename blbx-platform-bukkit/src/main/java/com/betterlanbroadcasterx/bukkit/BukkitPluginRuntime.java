@@ -2,6 +2,7 @@ package com.betterlanbroadcasterx.bukkit;
 
 import com.betterlanbroadcasterx.bukkit.command.BukkitCommandExecutor;
 import com.betterlanbroadcasterx.bukkit.compat.paper.PaperCompatFactory;
+import com.betterlanbroadcasterx.bukkit.compat.papi.PlaceholderApiBridge;
 import com.betterlanbroadcasterx.bukkit.gui.BukkitGuiManager;
 import com.betterlanbroadcasterx.bukkit.gui.BukkitGuiSessionManager;
 import com.betterlanbroadcasterx.bukkit.gui.BukkitMenuRenderer;
@@ -11,6 +12,7 @@ import com.betterlanbroadcasterx.bukkit.platform.BukkitMessageDispatcher;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitRuntimeCapabilities;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitServerStatusProvider;
+import com.betterlanbroadcasterx.bukkit.platform.PlaceholderApiMotd;
 import com.betterlanbroadcasterx.bukkit.platform.RuntimeEnvironmentDetector;
 import com.betterlanbroadcasterx.bukkit.platform.ServerRuntimeFlavor;
 import com.betterlanbroadcasterx.bukkit.platform.UpdateNoticeListener;
@@ -31,7 +33,10 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
 import com.betterlanbroadcasterx.core.network.NioDatagramMulticastTransport;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.platform.MetricsToggle;
+import com.betterlanbroadcasterx.core.platform.MinecraftVersion;
 import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
@@ -81,6 +86,7 @@ public final class BukkitPluginRuntime {
     private final Clock clock;
     private final ConfigStore customConfigStore;
     private final UpdateSource.Factory updateSources;
+    private final MetricsToggle metrics;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
@@ -103,12 +109,16 @@ public final class BukkitPluginRuntime {
     private BlbxCommandRouter commandRouter;
     private ScheduledTaskHandle sessionPurgeTask;
 
+    /**
+     * @param metricsStarter starts a bStats session and returns the action that stops it
+     */
     public BukkitPluginRuntime(
             Plugin plugin,
             Server server,
             Path dataDirectory,
             String pluginVersion,
-            BlbxLogger logger
+            BlbxLogger logger,
+            Supplier<Runnable> metricsStarter
     ) {
         this(
                 plugin,
@@ -116,6 +126,7 @@ public final class BukkitPluginRuntime {
                 dataDirectory,
                 pluginVersion,
                 logger,
+                metricsStarter,
                 new RuntimeEnvironmentDetector(),
                 BukkitRuntimeCapabilities::detect,
                 new JvmNetworkInterfaceProvider(logger),
@@ -132,6 +143,7 @@ public final class BukkitPluginRuntime {
             Path dataDirectory,
             String pluginVersion,
             BlbxLogger logger,
+            Supplier<Runnable> metricsStarter,
             RuntimeEnvironmentDetector environmentDetector,
             Supplier<BukkitRuntimeCapabilities> capabilitiesSupplier,
             NetworkInterfaceProvider interfaceProvider,
@@ -152,6 +164,7 @@ public final class BukkitPluginRuntime {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
         this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
+        this.metrics = new MetricsToggle(metricsStarter, logger);
     }
 
     /**
@@ -187,7 +200,15 @@ public final class BukkitPluginRuntime {
             UnaryOperator<String> miniMessageBridge = capabilities.adventureMiniMessage()
                     ? PaperCompatFactory.createMiniMessageBridge()
                     : null;
-            BukkitMotdPlaceholderResolver motdResolver = new BukkitMotdPlaceholderResolver(miniMessageBridge, logger);
+            BukkitMotdPlaceholderResolver motdResolver = new BukkitMotdPlaceholderResolver(
+                    new CorePlaceholderResolver(
+                            MinecraftVersion.releaseNumber(server.getBukkitVersion()),
+                            runtimeFlavor.softwareName()
+                    ),
+                    createPlaceholderApiMotd(),
+                    miniMessageBridge,
+                    logger
+            );
             NetworkInterfaceSelector interfaceSelector = new NetworkInterfaceSelector();
 
             engine = new LanBroadcastEngine(
@@ -225,10 +246,10 @@ public final class BukkitPluginRuntime {
                     scheduler,
                     logger
             );
-            defaultAdminService.onConfigChanged(config -> updateNotifier.setEnabled(config.updateCheck()));
+            defaultAdminService.onConfigChanged(this::applyOptionalServices);
             adminService = defaultAdminService;
 
-            controlPanelController = new ControlPanelController(adminService, translationService);
+            controlPanelController = new ControlPanelController(adminService, translationService, true);
             guiSessionManager = new BukkitGuiSessionManager(
                     clock,
                     BukkitGuiSessionManager.DEFAULT_SESSION_TIMEOUT,
@@ -290,7 +311,7 @@ public final class BukkitPluginRuntime {
                     false
             );
 
-            updateNotifier.setEnabled(loadedConfig.updateCheck());
+            applyOptionalServices(loadedConfig);
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -328,9 +349,22 @@ public final class BukkitPluginRuntime {
         );
     }
 
+    private PlaceholderApiMotd createPlaceholderApiMotd() {
+        if (!server.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return null;
+        }
+        logger.info("PlaceholderAPI found: its placeholders work in the MOTD.");
+        return new PlaceholderApiMotd(new PlaceholderApiBridge(), scheduler::runGlobal, System::nanoTime, logger);
+    }
+
     private String safeServerVersion() {
         String version = server.getVersion();
         return (version == null || version.isBlank()) ? server.getName() : version;
+    }
+
+    private void applyOptionalServices(BroadcastConfig config) {
+        metrics.setEnabled(config.metricsEnabled());
+        updateNotifier.setEnabled(config.updateCheck());
     }
 
     public boolean isOperational() {
@@ -398,6 +432,7 @@ public final class BukkitPluginRuntime {
 
     private void rollbackResources() {
         operational.set(false);
+        metrics.setEnabled(false);
         if (updateNotifier != null) {
             updateNotifier.setEnabled(false);
         }

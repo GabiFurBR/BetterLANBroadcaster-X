@@ -12,7 +12,7 @@ language: auto
 # Enable diagnostic logging (rate-limited).
 debug: false
 
-# Anonymous metrics (bStats). Not collected on this platform yet; currently only the Velocity build uses it.
+# Enable anonymous metrics (bStats): https://bstats.org
 metrics-enabled: true
 
 # Tell the console and administrators when a new version is available on Modrinth.
@@ -40,7 +40,8 @@ network-interface: auto
 network-interface-exclude: []
 
 # MOTD advertised in the Minecraft LAN discovery packet.
-# Supports {online}, {max}, legacy & color codes, and MiniMessage tags on Paper/Purpur/Folia.
+# Supports {online}, {max}, {version}, {server}, legacy & color codes, and MiniMessage tags on Paper/Purpur/Folia.
+# With PlaceholderAPI installed, placeholders that do not need a player also work, like %server_tps_1%.
 motd: "A Minecraft Server"
 
 # ============================================================

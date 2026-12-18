@@ -3,6 +3,8 @@ version: '${version}'
 main: com.betterlanbroadcasterx.bukkit.BetterLANBroadcasterXBukkitPlugin
 api-version: '1.18'
 folia-supported: true
+softdepend:
+  - PlaceholderAPI
 description: One broadcaster. Every platform. Native Minecraft LAN multicast discovery for Bukkit, Spigot, Paper, Purpur, and Folia (experimental).
 authors:
   - GabiFurBR

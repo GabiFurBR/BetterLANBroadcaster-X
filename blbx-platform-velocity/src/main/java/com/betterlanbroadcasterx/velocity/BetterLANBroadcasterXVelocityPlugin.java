@@ -2,7 +2,6 @@ package com.betterlanbroadcasterx.velocity;
 
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.velocity.platform.VelocityBlbxLogger;
-import com.betterlanbroadcasterx.velocity.platform.VelocityMetrics;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
@@ -32,6 +31,9 @@ import java.nio.file.Path;
 )
 public final class BetterLANBroadcasterXVelocityPlugin {
 
+    /** bStats service "BetterLANBroadcaster Velocity", in use since 1.1.1. */
+    private static final int BSTATS_PLUGIN_ID = 34465;
+
     private final VelocityPluginRuntime runtime;
     private final BlbxLogger blbxLogger;
 
@@ -49,7 +51,7 @@ public final class BetterLANBroadcasterXVelocityPlugin {
                 dataDirectory,
                 VelocityBuildMetadata.VERSION,
                 this.blbxLogger,
-                () -> metricsFactory.make(this, VelocityMetrics.BSTATS_PLUGIN_ID)::shutdown
+                () -> metricsFactory.make(this, BSTATS_PLUGIN_ID)::shutdown
         );
     }
 

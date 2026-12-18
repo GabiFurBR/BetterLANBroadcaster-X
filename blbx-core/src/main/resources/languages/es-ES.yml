@@ -165,7 +165,7 @@ menu:
     current: "MOTD Actual"
     sanitized_preview: "Vista Previa Sanitizada"
     edit_button: "Editar MOTD"
-    edit_prompt: "Introduce el nuevo texto del MOTD (admite {online} y {max}):"
+    edit_prompt: "Introduce el nuevo texto del MOTD (admite {online}, {max}, {version} y {server}):"
   language:
     title: "BLBX - Idioma"
     select_locale: "{display} ({code})"

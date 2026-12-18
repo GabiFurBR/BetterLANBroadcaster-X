@@ -12,28 +12,49 @@ import java.util.function.UnaryOperator;
 /**
  * Unified Bukkit-ecosystem {@link PlaceholderResolver}.
  *
- * <p>Resolves core {@code {online}} / {@code {max}} placeholders, translates optional Adventure
+ * <p>Resolves PlaceholderAPI placeholders when that plugin is installed, then the core ones, translates optional Adventure
  * MiniMessage tags when running on Paper/Purpur/Folia via an isolated bridge, and translates legacy
  * {@code &} color codes into Minecraft LAN {@code §} codes on every Bukkit-compatible server.</p>
  */
 public final class BukkitMotdPlaceholderResolver implements PlaceholderResolver {
 
-    private final CorePlaceholderResolver coreResolver = new CorePlaceholderResolver();
+    private final CorePlaceholderResolver coreResolver;
+    private final PlaceholderApiMotd placeholderApiMotd;
     private final UnaryOperator<String> miniMessageBridge;
     private final BlbxLogger logger;
 
     public BukkitMotdPlaceholderResolver() {
-        this(null, BlbxLogger.noop());
+        this(new CorePlaceholderResolver(), null, null, BlbxLogger.noop());
     }
 
-    public BukkitMotdPlaceholderResolver(UnaryOperator<String> miniMessageBridge, BlbxLogger logger) {
+    /**
+     * @param placeholderApiMotd {@code null} when PlaceholderAPI is not installed
+     * @param miniMessageBridge  {@code null} when the server has no MiniMessage
+     */
+    public BukkitMotdPlaceholderResolver(
+            CorePlaceholderResolver coreResolver,
+            PlaceholderApiMotd placeholderApiMotd,
+            UnaryOperator<String> miniMessageBridge,
+            BlbxLogger logger
+    ) {
+        this.coreResolver = Objects.requireNonNull(coreResolver, "coreResolver must not be null");
+        this.placeholderApiMotd = placeholderApiMotd;
         this.miniMessageBridge = miniMessageBridge;
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
     }
 
     @Override
+    public boolean isDynamic(String template) {
+        return placeholderApiMotd != null && PlaceholderApiMotd.mayContainPlaceholder(template);
+    }
+
+    @Override
     public String resolve(String template, PlaceholderContext context) {
-        String withPlaceholders = coreResolver.resolve(template, context);
+        String source = isDynamic(template) ? placeholderApiMotd.resolve(template) : template;
+        if (source == null) {
+            return null;
+        }
+        String withPlaceholders = coreResolver.resolve(source, context);
         if (withPlaceholders.isEmpty()) {
             return "";
         }

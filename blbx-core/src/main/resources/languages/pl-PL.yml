@@ -165,7 +165,7 @@ menu:
     current: "Aktualne MOTD"
     sanitized_preview: "Oczyszczony Podgląd Pakietu"
     edit_button: "Edytuj MOTD"
-    edit_prompt: "Wpisz nowy tekst MOTD (obsługuje {online} i {max}):"
+    edit_prompt: "Wpisz nowy tekst MOTD (obsługuje {online}, {max}, {version} i {server}):"
   language:
     title: "BLBX - Ustawienia Języka"
     select_locale: "{display} ({code})"

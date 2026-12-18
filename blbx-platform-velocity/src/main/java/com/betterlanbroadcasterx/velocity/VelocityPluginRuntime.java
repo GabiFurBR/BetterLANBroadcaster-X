@@ -17,7 +17,9 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
 import com.betterlanbroadcasterx.core.network.NioDatagramMulticastTransport;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.platform.MetricsToggle;
 import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
@@ -27,13 +29,13 @@ import com.betterlanbroadcasterx.core.update.UpdateNotifier;
 import com.betterlanbroadcasterx.core.update.UpdateSource;
 import com.betterlanbroadcasterx.velocity.command.VelocityCommandAdapter;
 import com.betterlanbroadcasterx.velocity.panel.VelocityChatControlPanel;
-import com.betterlanbroadcasterx.velocity.platform.VelocityMetrics;
 import com.betterlanbroadcasterx.velocity.platform.VelocityMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.velocity.platform.VelocityServerStatusProvider;
 import com.betterlanbroadcasterx.velocity.scheduler.VelocityPlatformScheduler;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.network.ProtocolVersion;
 import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
@@ -72,7 +74,7 @@ public final class VelocityPluginRuntime {
     private final Clock clock;
     private final ConfigStore customConfigStore;
     private final UpdateSource.Factory updateSources;
-    private final VelocityMetrics metrics;
+    private final MetricsToggle metrics;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
@@ -139,7 +141,7 @@ public final class VelocityPluginRuntime {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
         this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
-        this.metrics = new VelocityMetrics(metricsStarter, logger);
+        this.metrics = new MetricsToggle(metricsStarter, logger);
     }
 
     private ConfigStore openConfigStore() {
@@ -182,7 +184,10 @@ public final class VelocityPluginRuntime {
             }
 
             statusProvider = new VelocityServerStatusProvider(proxyServer);
-            VelocityMotdPlaceholderResolver motdResolver = new VelocityMotdPlaceholderResolver(logger);
+            VelocityMotdPlaceholderResolver motdResolver = new VelocityMotdPlaceholderResolver(
+                    new CorePlaceholderResolver(ProtocolVersion.SUPPORTED_VERSION_STRING, "Velocity"),
+                    logger
+            );
             NetworkInterfaceSelector interfaceSelector = new NetworkInterfaceSelector();
 
             engine = new LanBroadcastEngine(

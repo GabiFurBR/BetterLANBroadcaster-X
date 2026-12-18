@@ -16,7 +16,9 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
 import com.betterlanbroadcasterx.core.network.NioDatagramMulticastTransport;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.platform.MetricsToggle;
 import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
@@ -68,6 +70,7 @@ public final class SpongePluginRuntime {
     private final Clock clock;
     private final ConfigStore customConfigStore;
     private final UpdateSource.Factory updateSources;
+    private final MetricsToggle metrics;
     private final Supplier<Task.Builder> taskBuilderSupplier;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
@@ -87,12 +90,16 @@ public final class SpongePluginRuntime {
     private SpongeCommandAdapter commandAdapter;
     private ScheduledTaskHandle sessionPurgeTask;
 
+    /**
+     * @param metricsStarter starts a bStats session and returns the action that stops it
+     */
     public SpongePluginRuntime(
             PluginContainer pluginContainer,
             Game game,
             Path dataDirectory,
             String pluginVersion,
-            BlbxLogger logger
+            BlbxLogger logger,
+            Supplier<Runnable> metricsStarter
     ) {
         this(
                 pluginContainer,
@@ -100,6 +107,7 @@ public final class SpongePluginRuntime {
                 dataDirectory,
                 pluginVersion,
                 logger,
+                metricsStarter,
                 new JvmNetworkInterfaceProvider(logger),
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
@@ -115,6 +123,7 @@ public final class SpongePluginRuntime {
             Path dataDirectory,
             String pluginVersion,
             BlbxLogger logger,
+            Supplier<Runnable> metricsStarter,
             NetworkInterfaceProvider interfaceProvider,
             MulticastTransport transport,
             Clock clock,
@@ -132,6 +141,7 @@ public final class SpongePluginRuntime {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
         this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
+        this.metrics = new MetricsToggle(metricsStarter, logger);
         this.taskBuilderSupplier = Objects.requireNonNull(taskBuilderSupplier, "taskBuilderSupplier must not be null");
     }
 
@@ -174,7 +184,10 @@ public final class SpongePluginRuntime {
             }
 
             statusProvider = new SpongeServerStatusProvider(server);
-            SpongeMotdPlaceholderResolver motdResolver = new SpongeMotdPlaceholderResolver(logger);
+            SpongeMotdPlaceholderResolver motdResolver = new SpongeMotdPlaceholderResolver(
+                    new CorePlaceholderResolver(minecraftVersion(), "Sponge"),
+                    logger
+            );
             NetworkInterfaceSelector interfaceSelector = new NetworkInterfaceSelector();
 
             engine = new LanBroadcastEngine(
@@ -212,10 +225,10 @@ public final class SpongePluginRuntime {
                     scheduler,
                     logger
             );
-            defaultAdminService.onConfigChanged(config -> updateNotifier.setEnabled(config.updateCheck()));
+            defaultAdminService.onConfigChanged(this::applyOptionalServices);
             adminService = defaultAdminService;
 
-            controlPanelController = new ControlPanelController(adminService, translationService);
+            controlPanelController = new ControlPanelController(adminService, translationService, true);
             panelSessionManager = new TextControlPanelSessionManager(
                     clock,
                     TextControlPanelSessionManager.DEFAULT_SESSION_TIMEOUT,
@@ -260,7 +273,7 @@ public final class SpongePluginRuntime {
                     false
             );
 
-            updateNotifier.setEnabled(loadedConfig.updateCheck());
+            applyOptionalServices(loadedConfig);
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -311,6 +324,11 @@ public final class SpongePluginRuntime {
         }
     }
 
+    private void applyOptionalServices(BroadcastConfig config) {
+        metrics.setEnabled(config.metricsEnabled());
+        updateNotifier.setEnabled(config.updateCheck());
+    }
+
     public boolean isOperational() {
         return operational.get();
     }
@@ -357,6 +375,7 @@ public final class SpongePluginRuntime {
 
     private void rollbackResources() {
         operational.set(false);
+        metrics.setEnabled(false);
         if (updateNotifier != null) {
             updateNotifier.setEnabled(false);
         }

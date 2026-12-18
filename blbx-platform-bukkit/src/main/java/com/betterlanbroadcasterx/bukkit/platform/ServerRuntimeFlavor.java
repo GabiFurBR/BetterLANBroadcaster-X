@@ -22,6 +22,13 @@ public enum ServerRuntimeFlavor {
         return displayName;
     }
 
+    /**
+     * Name shown to players, without support notes.
+     */
+    public String softwareName() {
+        return folia ? "Folia" : displayName;
+    }
+
     public boolean isFolia() {
         return folia;
     }

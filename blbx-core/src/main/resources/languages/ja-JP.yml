@@ -165,7 +165,7 @@ menu:
     current: "現在の MOTD"
     sanitized_preview: "サニタイズ済みパケットプレビュー"
     edit_button: "MOTD を編集"
-    edit_prompt: "新しい MOTD テキストを入力してください ({online} と {max} に対応):"
+    edit_prompt: "新しい MOTD テキストを入力してください ({online}、{max}、{version} と {server} に対応):"
   language:
     title: "BLBX - 言語設定"
     select_locale: "{display} ({code})"

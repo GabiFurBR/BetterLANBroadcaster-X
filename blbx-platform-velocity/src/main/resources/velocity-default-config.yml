@@ -39,7 +39,7 @@ network-interface: auto
 network-interface-exclude: []
 
 # MOTD advertised in the Minecraft LAN discovery packet.
-# Supports {online}, {max}, MiniMessage tags, and legacy & color codes.
+# Supports {online}, {max}, {version}, {server}, MiniMessage tags, and legacy & color codes.
 motd: "A Minecraft Velocity Proxy"
 
 # ============================================================

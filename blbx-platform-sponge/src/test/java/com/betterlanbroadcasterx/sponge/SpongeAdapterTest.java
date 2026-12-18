@@ -7,6 +7,7 @@ import com.betterlanbroadcasterx.core.menu.MenuActionType;
 import com.betterlanbroadcasterx.core.menu.MenuSection;
 import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.core.update.UpdateSource;
@@ -87,6 +88,7 @@ class SpongeAdapterTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.40"), true, false, true, false, false)),
                 transport,
                 Clock.systemUTC(),
@@ -122,6 +124,7 @@ class SpongeAdapterTest {
                 brokenDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 List::of,
                 transport,
                 Clock.systemUTC(),
@@ -189,6 +192,7 @@ class SpongeAdapterTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.40"), true, false, true, false, false)),
                 transport,
                 Clock.systemUTC(),
@@ -234,6 +238,7 @@ class SpongeAdapterTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.40"), true, false, true, false, false)),
                 mock(MulticastTransport.class),
                 clock,
@@ -392,7 +397,7 @@ class SpongeAdapterTest {
         assertEquals(2, status.placeholderContext().onlinePlayers());
         assertEquals(25580, status.detectedServerPort());
 
-        SpongeMotdPlaceholderResolver resolver = new SpongeMotdPlaceholderResolver(BlbxLogger.noop());
+        SpongeMotdPlaceholderResolver resolver = new SpongeMotdPlaceholderResolver(new CorePlaceholderResolver(), BlbxLogger.noop());
         assertEquals("§aSponge §7(2/25)", resolver.resolve("&aSponge &7({online}/{max})", new PlaceholderContext(2, 25)));
         String mm = resolver.resolve("<green>Sponge</green> ({online}/{max})", new PlaceholderContext(2, 25));
         assertTrue(mm.contains("Sponge") && mm.contains("(2/25)") && mm.contains("§"));

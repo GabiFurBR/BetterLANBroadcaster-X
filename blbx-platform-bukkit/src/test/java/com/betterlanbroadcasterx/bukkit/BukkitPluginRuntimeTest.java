@@ -38,6 +38,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,6 +82,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.SPIGOT_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::legacyBukkitOnly,
                 interfaceProvider,
@@ -129,6 +131,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PAPER_GLOBAL_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,
@@ -176,6 +179,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PURPUR_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,
@@ -196,6 +200,33 @@ class BukkitPluginRuntimeTest {
     }
 
     @Test
+    void metricsFollowTheConfigurationAndStopOnShutdown() throws Exception {
+        Server server = mockStandardServer("Paper", "git-Paper-497");
+        when(server.getPluginCommand(BlbxIdentity.PRIMARY_COMMAND)).thenReturn(mock(PluginCommand.class));
+        AtomicInteger started = new AtomicInteger();
+        AtomicInteger stopped = new AtomicInteger();
+        BukkitPluginRuntime runtime = new BukkitPluginRuntime(
+                mockEnabledPlugin(), server, tempDir, "2.4.0", BlbxLogger.noop(),
+                () -> {
+                    started.incrementAndGet();
+                    return stopped::incrementAndGet;
+                },
+                new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PAPER_GLOBAL_CONFIG_CLASS::equals),
+                BukkitRuntimeCapabilities::fullPaper, List::of, mock(MulticastTransport.class), Clock.systemUTC(), null,
+                NO_UPDATES
+        );
+
+        runtime.startup();
+        assertEquals(1, started.get());
+        assertTrue(runtime.adminService().updateConfig("metrics-enabled", builder -> builder.metricsEnabled(false)).join().success());
+        assertEquals(1, stopped.get());
+        assertTrue(runtime.adminService().updateConfig("metrics-enabled", builder -> builder.metricsEnabled(true)).join().success());
+        runtime.shutdown();
+        assertEquals(2, started.get());
+        assertEquals(2, stopped.get());
+    }
+
+    @Test
     void shutdownIsIdempotentAndClosesTransportOnce() throws Exception {
         Server server = mockStandardServer("Paper", "git-Paper-497");
         Plugin plugin = mockEnabledPlugin();
@@ -208,6 +239,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PAPER_GLOBAL_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,
@@ -241,6 +273,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.SPIGOT_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::legacyBukkitOnly,
                 List::of,
@@ -271,6 +304,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PAPER_GLOBAL_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,
@@ -300,6 +334,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PAPER_GLOBAL_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,
@@ -332,6 +367,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.PAPER_GLOBAL_CONFIG_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,
@@ -377,6 +413,7 @@ class BukkitPluginRuntimeTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 new RuntimeEnvironmentDetector(RuntimeEnvironmentDetector.FOLIA_REGIONIZED_SERVER_CLASS::equals),
                 BukkitRuntimeCapabilities::fullPaper,
                 List::of,

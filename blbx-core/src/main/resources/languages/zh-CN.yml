@@ -165,7 +165,7 @@ menu:
     current: "当前 MOTD"
     sanitized_preview: "净化后数据包预览"
     edit_button: "编辑 MOTD"
-    edit_prompt: "请输入新的 MOTD 文本（支持 {online} 和 {max}）："
+    edit_prompt: "请输入新的 MOTD 文本（支持 {online}、{max}、{version} 和 {server}）："
   language:
     title: "BLBX - 语言设置"
     select_locale: "{display} ({code})"

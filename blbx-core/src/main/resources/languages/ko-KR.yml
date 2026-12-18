@@ -165,7 +165,7 @@ menu:
     current: "현재 MOTD"
     sanitized_preview: "정제된 패킷 미리보기"
     edit_button: "MOTD 편집"
-    edit_prompt: "새 MOTD 텍스트를 입력하세요 ({online} 및 {max} 지원):"
+    edit_prompt: "새 MOTD 텍스트를 입력하세요 ({online}, {max}, {version} 및 {server} 지원):"
   language:
     title: "BLBX - 언어 설정"
     select_locale: "{display} ({code})"

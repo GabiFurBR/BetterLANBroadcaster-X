@@ -20,6 +20,7 @@ repositories {
 
 dependencies {
     implementation(project(":blbx-core"))
+    implementation(libs.bstats.sponge)
     compileOnly(libs.sponge.api)
 
     testImplementation(libs.sponge.api)
@@ -47,6 +48,7 @@ val spongeShadowJar = tasks.named<ShadowJar>("shadowJar") {
     archiveBaseName.set("BetterLANBroadcasterX-Sponge")
     archiveClassifier.set("")
     relocate("dev.dejvokep.boostedyaml", "com.betterlanbroadcasterx.libs.boostedyaml")
+    relocate("org.bstats", "com.betterlanbroadcasterx.libs.bstats")
     exclude(
         "META-INF/*.SF",
         "META-INF/*.DSA",
@@ -75,6 +77,7 @@ abstract class VerifySpongeArtifactTask : DefaultTask() {
                 val name = entries.nextElement().name
                 require(seen.add(name)) { "Duplicate entry '$name' in ${jarFile.name}" }
                 require(!name.startsWith("dev/dejvokep/")) { "Unrelocated BoostedYAML entry '$name' in ${jarFile.name}" }
+                require(!name.startsWith("org/bstats/")) { "Unrelocated bStats entry '$name' in ${jarFile.name}" }
                 require(
                     !name.startsWith("org/spongepowered/") &&
                         !name.startsWith("org/bukkit/") &&
@@ -101,6 +104,9 @@ abstract class VerifySpongeArtifactTask : DefaultTask() {
             }
             require(seen.any { it.startsWith("com/betterlanbroadcasterx/libs/boostedyaml/") }) {
                 "Relocated BoostedYAML classes missing from ${jarFile.name}"
+            }
+            require(seen.any { it.startsWith("com/betterlanbroadcasterx/libs/bstats/") }) {
+                "Relocated bStats classes missing from ${jarFile.name}"
             }
             val languageCount = seen.count { it.startsWith("languages/") && it.endsWith(".yml") }
             require(languageCount == 18) {

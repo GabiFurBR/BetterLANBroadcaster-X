@@ -165,7 +165,7 @@ menu:
     current: "Huidige MOTD"
     sanitized_preview: "Opgeschoonde Pakketvoorbeeld"
     edit_button: "MOTD bewerken"
-    edit_prompt: "Voer de nieuwe MOTD-tekst in (ondersteunt {online} en {max}):"
+    edit_prompt: "Voer de nieuwe MOTD-tekst in (ondersteunt {online}, {max}, {version} en {server}):"
   language:
     title: "BLBX - Taalinstellingen"
     select_locale: "{display} ({code})"

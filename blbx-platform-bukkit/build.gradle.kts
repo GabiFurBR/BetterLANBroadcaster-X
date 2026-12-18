@@ -18,11 +18,16 @@ description = "Unified Bukkit-ecosystem adapter (Bukkit, CraftBukkit, Spigot, Pa
 
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.extendedclip.com/releases/") {
+        content { includeGroup("me.clip") }
+    }
 }
 
 dependencies {
     implementation(project(":blbx-core"))
+    implementation(libs.bstats.bukkit)
     compileOnly(libs.paper.api)
+    compileOnly(libs.placeholderapi) { isTransitive = false }
 
     testImplementation(libs.paper.api)
     testImplementation(platform(libs.junit.bom))
@@ -49,6 +54,7 @@ val bukkitShadowJar = tasks.named<ShadowJar>("shadowJar") {
     archiveBaseName.set("BetterLANBroadcasterX")
     archiveClassifier.set("")
     relocate("dev.dejvokep.boostedyaml", "com.betterlanbroadcasterx.libs.boostedyaml")
+    relocate("org.bstats", "com.betterlanbroadcasterx.libs.bstats")
     exclude(
         "META-INF/*.SF",
         "META-INF/*.DSA",
@@ -86,11 +92,13 @@ abstract class VerifyBukkitArtifactTask : DefaultTask() {
                 val name = entry.name
                 require(seen.add(name)) { "Duplicate entry '$name' in ${jarFile.name}" }
                 require(!name.startsWith("dev/dejvokep/")) { "Unrelocated BoostedYAML entry '$name' in ${jarFile.name}" }
+                require(!name.startsWith("org/bstats/")) { "Unrelocated bStats entry '$name' in ${jarFile.name}" }
                 require(
                     !name.startsWith("org/bukkit/") &&
                         !name.startsWith("org/spigotmc/") &&
                         !name.startsWith("io/papermc/") &&
                         !name.startsWith("net/kyori/") &&
+                        !name.startsWith("me/clip/") &&
                         !name.startsWith("com/velocitypowered/") &&
                         !name.startsWith("net/md_5/") &&
                         !name.startsWith("org/spongepowered/")
@@ -133,6 +141,9 @@ abstract class VerifyBukkitArtifactTask : DefaultTask() {
             }
             require(seen.any { it.startsWith("com/betterlanbroadcasterx/libs/boostedyaml/") }) {
                 "Relocated BoostedYAML classes missing from ${jarFile.name}"
+            }
+            require(seen.any { it.startsWith("com/betterlanbroadcasterx/libs/bstats/") }) {
+                "Relocated bStats classes missing from ${jarFile.name}"
             }
             val languageCount = seen.count { it.startsWith("languages/") && it.endsWith(".yml") }
             require(languageCount == 18) {

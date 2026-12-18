@@ -12,16 +12,17 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.util.Objects;
 
 /**
- * Velocity {@link PlaceholderResolver} resolving {@code {online}} / {@code {max}} via
+ * Velocity {@link PlaceholderResolver} resolving the core placeholders via
  * {@link CorePlaceholderResolver} and formatting MiniMessage tags and legacy {@code &} color codes
  * into legacy section codes ({@code §}) understood by Minecraft LAN discovery clients.
  */
 public final class VelocityMotdPlaceholderResolver implements PlaceholderResolver {
 
-    private final CorePlaceholderResolver coreResolver = new CorePlaceholderResolver();
+    private final CorePlaceholderResolver coreResolver;
     private final BlbxLogger logger;
 
-    public VelocityMotdPlaceholderResolver(BlbxLogger logger) {
+    public VelocityMotdPlaceholderResolver(CorePlaceholderResolver coreResolver, BlbxLogger logger) {
+        this.coreResolver = Objects.requireNonNull(coreResolver, "coreResolver must not be null");
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
     }
 

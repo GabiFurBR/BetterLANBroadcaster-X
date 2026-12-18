@@ -402,6 +402,10 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         try {
             PlaceholderContext context = serverStatusProvider.placeholderContext();
             byte[] payload = resolvePayload(context);
+            if (payload == null) {
+                publishStatus();
+                return;
+            }
             MulticastTransport.SendResult result = transport.sendAll(payload);
 
             packetsSent += result.sentCount();
@@ -435,9 +439,13 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         publishStatus();
     }
 
+    /**
+     * @return the datagram to send, or {@code null} while the MOTD is not known yet
+     */
     private byte[] resolvePayload(PlaceholderContext context) {
         String template = activeConfig.motd();
         if (cachedPayload != null
+                && !placeholderResolver.isDynamic(template)
                 && cachedOnline == context.onlinePlayers()
                 && cachedMax == context.maxPlayers()
                 && cachedPort == advertisedPort
@@ -446,6 +454,9 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
         }
 
         String resolvedMotd = placeholderResolver.resolve(template, context);
+        if (resolvedMotd == null) {
+            return null;
+        }
         byte[] encoded = codec.encode(new LanBroadcastPacket(resolvedMotd, advertisedPort));
 
         cachedOnline = context.onlinePlayers();

@@ -22,7 +22,9 @@ import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
 import com.betterlanbroadcasterx.core.network.NioDatagramMulticastTransport;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.platform.MetricsToggle;
 import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
 import com.betterlanbroadcasterx.core.protocol.LanPacketCodec;
 import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
@@ -42,6 +44,7 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Dependency-injectable lifecycle coordinator for BungeeCord and Waterfall (legacy) proxies.
@@ -62,6 +65,7 @@ public final class BungeePluginRuntime {
     private final Clock clock;
     private final ConfigStore customConfigStore;
     private final UpdateSource.Factory updateSources;
+    private final MetricsToggle metrics;
 
     private final AtomicBoolean operational = new AtomicBoolean(false);
     private final AtomicBoolean shutdownExecuted = new AtomicBoolean(false);
@@ -83,12 +87,16 @@ public final class BungeePluginRuntime {
     private boolean commandsRegistered;
     private boolean listenerRegistered;
 
+    /**
+     * @param metricsStarter starts a bStats session and returns the action that stops it
+     */
     public BungeePluginRuntime(
             Plugin plugin,
             ProxyServer proxyServer,
             Path dataDirectory,
             String pluginVersion,
-            BlbxLogger logger
+            BlbxLogger logger,
+            Supplier<Runnable> metricsStarter
     ) {
         this(
                 plugin,
@@ -96,6 +104,7 @@ public final class BungeePluginRuntime {
                 dataDirectory,
                 pluginVersion,
                 logger,
+                metricsStarter,
                 new JvmNetworkInterfaceProvider(logger),
                 new NioDatagramMulticastTransport(logger),
                 Clock.systemUTC(),
@@ -110,6 +119,7 @@ public final class BungeePluginRuntime {
             Path dataDirectory,
             String pluginVersion,
             BlbxLogger logger,
+            Supplier<Runnable> metricsStarter,
             NetworkInterfaceProvider interfaceProvider,
             MulticastTransport transport,
             Clock clock,
@@ -126,6 +136,7 @@ public final class BungeePluginRuntime {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
         this.customConfigStore = customConfigStore;
         this.updateSources = Objects.requireNonNull(updateSources, "updateSources must not be null");
+        this.metrics = new MetricsToggle(metricsStarter, logger);
     }
 
     public void startup() throws IOException {
@@ -152,7 +163,11 @@ public final class BungeePluginRuntime {
             }
 
             statusProvider = new BungeeServerStatusProvider(proxyServer);
-            BungeeMotdPlaceholderResolver motdResolver = new BungeeMotdPlaceholderResolver();
+            @SuppressWarnings("deprecation") // No other API reports the supported Minecraft versions
+            String minecraftVersions = proxyServer.getGameVersion();
+            BungeeMotdPlaceholderResolver motdResolver = new BungeeMotdPlaceholderResolver(
+                    new CorePlaceholderResolver(BungeeMotdPlaceholderResolver.versionRange(minecraftVersions), proxyServer.getName())
+            );
             NetworkInterfaceSelector interfaceSelector = new NetworkInterfaceSelector();
 
             engine = new LanBroadcastEngine(
@@ -190,10 +205,10 @@ public final class BungeePluginRuntime {
                     scheduler,
                     logger
             );
-            defaultAdminService.onConfigChanged(config -> updateNotifier.setEnabled(config.updateCheck()));
+            defaultAdminService.onConfigChanged(this::applyOptionalServices);
             adminService = defaultAdminService;
 
-            controlPanelController = new ControlPanelController(adminService, translationService);
+            controlPanelController = new ControlPanelController(adminService, translationService, true);
             panelSessionManager = new TextControlPanelSessionManager(
                     clock,
                     TextControlPanelSessionManager.DEFAULT_SESSION_TIMEOUT,
@@ -252,7 +267,7 @@ public final class BungeePluginRuntime {
                     false
             );
 
-            updateNotifier.setEnabled(loadedConfig.updateCheck());
+            applyOptionalServices(loadedConfig);
             if (loadedConfig.broadcastEnabled()) {
                 engine.startWithRetry(loadedConfig).whenComplete((ignored, error) -> {
                     if (error != null) {
@@ -286,6 +301,11 @@ public final class BungeePluginRuntime {
         );
     }
 
+    private void applyOptionalServices(BroadcastConfig config) {
+        metrics.setEnabled(config.metricsEnabled());
+        updateNotifier.setEnabled(config.updateCheck());
+    }
+
     public boolean isOperational() {
         return operational.get();
     }
@@ -312,6 +332,7 @@ public final class BungeePluginRuntime {
 
     private void rollbackResources() {
         operational.set(false);
+        metrics.setEnabled(false);
         if (updateNotifier != null) {
             updateNotifier.setEnabled(false);
         }

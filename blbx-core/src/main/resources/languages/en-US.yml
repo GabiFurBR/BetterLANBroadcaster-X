@@ -165,7 +165,7 @@ menu:
     current: "Current MOTD"
     sanitized_preview: "Sanitized Wire Preview"
     edit_button: "Edit MOTD"
-    edit_prompt: "Enter the new MOTD text (supports {online} and {max}):"
+    edit_prompt: "Enter the new MOTD text (supports {online}, {max}, {version} and {server}):"
   language:
     title: "BLBX - Language Settings"
     select_locale: "{display} ({code})"

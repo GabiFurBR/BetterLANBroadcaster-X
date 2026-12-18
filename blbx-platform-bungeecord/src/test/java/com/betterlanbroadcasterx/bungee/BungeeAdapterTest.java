@@ -10,6 +10,7 @@ import com.betterlanbroadcasterx.core.menu.MenuActionType;
 import com.betterlanbroadcasterx.core.menu.MenuSection;
 import com.betterlanbroadcasterx.core.network.MulticastTransport;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceDescriptor;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.core.update.UpdateSource;
@@ -82,6 +83,7 @@ class BungeeAdapterTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.30"), true, false, true, false, false)),
                 transport,
                 Clock.systemUTC(),
@@ -121,6 +123,7 @@ class BungeeAdapterTest {
                 brokenDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 List::of,
                 transport,
                 Clock.systemUTC(),
@@ -187,6 +190,7 @@ class BungeeAdapterTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.30"), true, false, true, false, false)),
                 transport,
                 Clock.systemUTC(),
@@ -232,6 +236,7 @@ class BungeeAdapterTest {
                 tempDir,
                 "2.1.0",
                 BlbxLogger.noop(),
+                () -> () -> { },
                 () -> List.of(new NetworkInterfaceDescriptor("eth0", "Ethernet", List.of("192.168.1.10"), true, false, true, false, false)),
                 mock(MulticastTransport.class),
                 clock,
@@ -363,7 +368,9 @@ class BungeeAdapterTest {
         assertEquals(25575, status.detectedServerPort());
         assertEquals(4, status.placeholderContext().onlinePlayers());
         assertEquals(80, status.placeholderContext().maxPlayers());
-        assertEquals("§eBungee §7(4/80)", new BungeeMotdPlaceholderResolver().resolve("&eBungee &7({online}/{max})", new PlaceholderContext(4, 80)));
+        assertEquals("§eBungee §7(4/80)", new BungeeMotdPlaceholderResolver(new CorePlaceholderResolver()).resolve("&eBungee &7({online}/{max})", new PlaceholderContext(4, 80)));
+        assertEquals("1.8.x-26.x", BungeeMotdPlaceholderResolver.versionRange("1.8.x, 1.9.x, 26.x"));
+        assertEquals("1.8.x-26.x", BungeeMotdPlaceholderResolver.versionRange("1.8.x-26.x"));
     }
 
     private static void flushScheduler(BungeePlatformScheduler scheduler) throws Exception {

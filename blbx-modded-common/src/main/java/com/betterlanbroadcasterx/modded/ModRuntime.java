@@ -106,7 +106,9 @@ final class ModRuntime {
         JvmNetworkInterfaceProvider interfaceProvider = new JvmNetworkInterfaceProvider(logger);
         NetworkInterfaceSelector interfaceSelector = new NetworkInterfaceSelector();
         ModServerStatusProvider statusProvider = new ModServerStatusProvider(server);
-        CorePlaceholderResolver placeholders = new CorePlaceholderResolver();
+        String minecraftVersion = SharedConstants.getCurrentVersion().name();
+        CorePlaceholderResolver placeholders =
+                new CorePlaceholderResolver(minecraftVersion, platform.displayName());
         LanBroadcastEngine engine = new LanBroadcastEngine(
                 new LanPacketCodec(),
                 interfaceProvider,
@@ -136,7 +138,6 @@ final class ModRuntime {
                 config,
                 platform.modVersion()
         );
-        String minecraftVersion = SharedConstants.getCurrentVersion().name();
         UpdateNotifier updateNotifier = new UpdateNotifier(
                 platform.modVersion(),
                 new ModrinthUpdateSource(platform.modrinthLoader(), minecraftVersion),

@@ -17,6 +17,8 @@ public final class BlbxIdentity {
 
     public static final String PLACEHOLDER_ONLINE = "{online}";
     public static final String PLACEHOLDER_MAX = "{max}";
+    public static final String PLACEHOLDER_VERSION = "{version}";
+    public static final String PLACEHOLDER_SERVER = "{server}";
 
     private BlbxIdentity() {
     }

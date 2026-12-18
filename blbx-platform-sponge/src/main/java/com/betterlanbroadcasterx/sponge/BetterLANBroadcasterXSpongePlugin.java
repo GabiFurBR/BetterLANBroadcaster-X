@@ -6,6 +6,7 @@ import com.betterlanbroadcasterx.sponge.command.SpongeCommandAdapter;
 import com.betterlanbroadcasterx.sponge.platform.SpongeBlbxLogger;
 import com.google.inject.Inject;
 import org.apache.logging.log4j.Logger;
+import org.bstats.sponge.Metrics;
 import org.spongepowered.api.Game;
 import org.spongepowered.api.Server;
 import org.spongepowered.api.command.Command;
@@ -39,6 +40,9 @@ import java.util.Optional;
 @Plugin("betterlanbroadcasterx")
 public final class BetterLANBroadcasterXSpongePlugin {
 
+    /** bStats service "BetterLANBroadcasterX for Sponge". */
+    private static final int BSTATS_PLUGIN_ID = 36143;
+
     private final PluginContainer pluginContainer;
     private final BlbxLogger blbxLogger;
     private final SpongePluginRuntime runtime;
@@ -48,7 +52,8 @@ public final class BetterLANBroadcasterXSpongePlugin {
             PluginContainer pluginContainer,
             Logger logger,
             @ConfigDir(sharedRoot = false) Path configDirectory,
-            Game game
+            Game game,
+            Metrics.Factory metricsFactory
     ) {
         this.pluginContainer = pluginContainer;
         this.blbxLogger = new SpongeBlbxLogger(logger);
@@ -58,8 +63,19 @@ public final class BetterLANBroadcasterXSpongePlugin {
                 game,
                 configDirectory,
                 version,
-                this.blbxLogger
+                this.blbxLogger,
+                () -> startMetrics(metricsFactory)
         );
+    }
+
+    /**
+     * bStats normally starts by itself while plugins are constructed, before {@code config.yml} is read.
+     * Creating it later and starting it by hand lets {@code metrics-enabled} decide.
+     */
+    private static Runnable startMetrics(Metrics.Factory factory) {
+        Metrics metrics = factory.make(BSTATS_PLUGIN_ID);
+        metrics.startup(null);
+        return metrics::shutdown;
     }
 
     @Listener

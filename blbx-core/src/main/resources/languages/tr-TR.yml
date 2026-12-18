@@ -165,7 +165,7 @@ menu:
     current: "Mevcut MOTD"
     sanitized_preview: "Temizlenmiş Paket Önizlemesi"
     edit_button: "MOTD Düzenle"
-    edit_prompt: "Yeni MOTD metnini girin ({online} ve {max} desteklenir):"
+    edit_prompt: "Yeni MOTD metnini girin ({online}, {max}, {version} ve {server} desteklenir):"
   language:
     title: "BLBX - Dil Ayarları"
     select_locale: "{display} ({code})"

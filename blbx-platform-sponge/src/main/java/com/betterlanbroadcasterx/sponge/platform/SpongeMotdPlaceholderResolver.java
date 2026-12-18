@@ -12,15 +12,16 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.util.Objects;
 
 /**
- * Sponge {@link PlaceholderResolver} resolving {@code {online}} / {@code {max}}, Adventure
+ * Sponge {@link PlaceholderResolver} resolving the core placeholders, Adventure
  * MiniMessage tags (natively provided by SpongeAPI 10+), and legacy {@code &} color codes.
  */
 public final class SpongeMotdPlaceholderResolver implements PlaceholderResolver {
 
-    private final CorePlaceholderResolver coreResolver = new CorePlaceholderResolver();
+    private final CorePlaceholderResolver coreResolver;
     private final BlbxLogger logger;
 
-    public SpongeMotdPlaceholderResolver(BlbxLogger logger) {
+    public SpongeMotdPlaceholderResolver(CorePlaceholderResolver coreResolver, BlbxLogger logger) {
+        this.coreResolver = Objects.requireNonNull(coreResolver, "coreResolver must not be null");
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
     }
 

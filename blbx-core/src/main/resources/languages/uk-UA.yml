@@ -165,7 +165,7 @@ menu:
     current: "Поточний MOTD"
     sanitized_preview: "Очищений перегляд пакета"
     edit_button: "Редагувати MOTD"
-    edit_prompt: "Введіть новий текст MOTD (підтримує {online} та {max}):"
+    edit_prompt: "Введіть новий текст MOTD (підтримує {online}, {max}, {version} та {server}):"
   language:
     title: "BLBX - Налаштування мови"
     select_locale: "{display} ({code})"

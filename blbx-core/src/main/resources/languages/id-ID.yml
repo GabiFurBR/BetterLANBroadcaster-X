@@ -165,7 +165,7 @@ menu:
     current: "MOTD Saat Ini"
     sanitized_preview: "Pratinjau Paket Terbersihkan"
     edit_button: "Edit MOTD"
-    edit_prompt: "Masukkan teks MOTD baru (mendukung {online} dan {max}):"
+    edit_prompt: "Masukkan teks MOTD baru (mendukung {online}, {max}, {version} dan {server}):"
   language:
     title: "BLBX - Pengaturan Bahasa"
     select_locale: "{display} ({code})"

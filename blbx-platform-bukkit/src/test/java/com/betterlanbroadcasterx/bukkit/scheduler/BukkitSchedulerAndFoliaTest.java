@@ -6,6 +6,7 @@ import com.betterlanbroadcasterx.bukkit.platform.BukkitMotdPlaceholderResolver;
 import com.betterlanbroadcasterx.bukkit.platform.BukkitServerStatusProvider;
 import com.betterlanbroadcasterx.bukkit.platform.RuntimeEnvironmentDetector;
 import com.betterlanbroadcasterx.bukkit.platform.ServerRuntimeFlavor;
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
@@ -268,6 +269,8 @@ class BukkitSchedulerAndFoliaTest {
         assertEquals("§aLAN Server §7(4/20)", spigotResolver.resolve("&aLAN Server &7({online}/{max})", ctx));
 
         BukkitMotdPlaceholderResolver paperResolver = new BukkitMotdPlaceholderResolver(
+                new CorePlaceholderResolver(),
+                null,
                 new PaperMiniMessageBridge(),
                 BlbxLogger.noop()
         );

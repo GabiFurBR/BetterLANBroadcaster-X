@@ -2,6 +2,7 @@ package com.betterlanbroadcasterx.bungee;
 
 import com.betterlanbroadcasterx.bungee.platform.BungeeBlbxLogger;
 import net.md_5.bungee.api.plugin.Plugin;
+import org.bstats.bungeecord.Metrics;
 
 import java.io.IOException;
 
@@ -9,6 +10,9 @@ import java.io.IOException;
  * BungeeCord and Waterfall (legacy) entrypoint for BetterLANBroadcasterX (BLBX).
  */
 public final class BetterLANBroadcasterXBungeePlugin extends Plugin {
+
+    /** bStats service "BetterLANBroadcasterX for BungeeCord". */
+    private static final int BSTATS_PLUGIN_ID = 36142;
 
     private BungeePluginRuntime runtime;
 
@@ -23,7 +27,8 @@ public final class BetterLANBroadcasterXBungeePlugin extends Plugin {
                 getProxy(),
                 getDataFolder().toPath(),
                 version,
-                blbxLogger
+                blbxLogger,
+                () -> new Metrics(this, BSTATS_PLUGIN_ID)::shutdown
         );
         try {
             runtime.startup();

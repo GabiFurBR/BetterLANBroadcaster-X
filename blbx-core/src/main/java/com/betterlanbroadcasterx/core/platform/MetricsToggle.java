@@ -1,6 +1,4 @@
-package com.betterlanbroadcasterx.velocity.platform;
-
-import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+package com.betterlanbroadcasterx.core.platform;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -10,10 +8,7 @@ import java.util.function.Supplier;
  *
  * <p>Metrics are optional: any failure is logged and never affects broadcasting.</p>
  */
-public final class VelocityMetrics {
-
-    /** bStats service "BetterLANBroadcaster Velocity", in use since 1.1.1. */
-    public static final int BSTATS_PLUGIN_ID = 34465;
+public final class MetricsToggle {
 
     private final Supplier<Runnable> starter;
     private final BlbxLogger logger;
@@ -22,7 +17,7 @@ public final class VelocityMetrics {
     /**
      * @param starter starts a bStats session and returns the action that stops it
      */
-    public VelocityMetrics(Supplier<Runnable> starter, BlbxLogger logger) {
+    public MetricsToggle(Supplier<Runnable> starter, BlbxLogger logger) {
         this.starter = Objects.requireNonNull(starter, "starter must not be null");
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
     }

@@ -1,5 +1,6 @@
 package com.betterlanbroadcasterx.core.update;
 
+import com.betterlanbroadcasterx.core.platform.MinecraftVersion;
 import dev.dejvokep.boostedyaml.YamlDocument;
 
 import java.io.ByteArrayInputStream;
@@ -14,8 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * {@link UpdateSource} backed by the public Modrinth API.
@@ -30,7 +29,6 @@ public final class ModrinthUpdateSource implements UpdateSource {
     private static final String USER_AGENT = "BetterLANBroadcasterX update checker";
     private static final int TIMEOUT_MILLIS = 10_000;
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-    private static final Pattern RELEASE_NUMBER = Pattern.compile("^\\d+(?:\\.\\d+)+");
 
     private final URI uri;
 
@@ -42,7 +40,7 @@ public final class ModrinthUpdateSource implements UpdateSource {
         Objects.requireNonNull(loader, "loader must not be null");
         StringBuilder query = new StringBuilder("https://api.modrinth.com/v2/project/" + PROJECT_ID + "/version")
                 .append("?include_changelog=false&loaders=").append(jsonArray(loader));
-        String release = releaseNumber(minecraftVersion);
+        String release = MinecraftVersion.releaseNumber(minecraftVersion);
         if (release != null) {
             query.append("&game_versions=").append(jsonArray(release));
         }
@@ -102,14 +100,6 @@ public final class ModrinthUpdateSource implements UpdateSource {
             }
         }
         return List.copyOf(releases);
-    }
-
-    private static String releaseNumber(String minecraftVersion) {
-        if (minecraftVersion == null) {
-            return null;
-        }
-        Matcher matcher = RELEASE_NUMBER.matcher(minecraftVersion.trim());
-        return matcher.find() ? matcher.group() : null;
     }
 
     private static String jsonArray(String value) {

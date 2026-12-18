@@ -1,6 +1,7 @@
 package com.betterlanbroadcasterx.bukkit;
 
 import com.betterlanbroadcasterx.bukkit.platform.BukkitBlbxLogger;
+import org.bstats.bukkit.Metrics;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -14,6 +15,9 @@ import java.io.IOException;
  */
 public final class BetterLANBroadcasterXBukkitPlugin extends JavaPlugin {
 
+    /** bStats service "BetterLANBroadcasterX for Bukkit". */
+    private static final int BSTATS_PLUGIN_ID = 36141;
+
     private BukkitPluginRuntime runtime;
 
     @Override
@@ -26,7 +30,8 @@ public final class BetterLANBroadcasterXBukkitPlugin extends JavaPlugin {
                 getServer(),
                 getDataFolder().toPath(),
                 version != null && !version.isBlank() ? version : "unknown",
-                blbxLogger
+                blbxLogger,
+                () -> new Metrics(this, BSTATS_PLUGIN_ID)::shutdown
         );
         try {
             candidate.startup();

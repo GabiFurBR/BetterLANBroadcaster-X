@@ -27,6 +27,17 @@ class CorePlaceholderResolverTest {
     }
 
     @Test
+    @DisplayName("Replaces {version} and {server}, or leaves them when the platform does not know them")
+    void resolvesVersionAndServer() {
+        PlaceholderContext context = new PlaceholderContext(1, 2);
+
+        assertEquals("Paper 1.21.11 (1/2)", new CorePlaceholderResolver("1.21.11", "Paper")
+                .resolve("{server} {version} ({online}/{max})", context));
+        assertEquals("{server} {version}", new CorePlaceholderResolver(null, " ").resolve("{server} {version}", context));
+        assertEquals("{version}", new CorePlaceholderResolver("26.2", "{version}").resolve("{server}", context));
+    }
+
+    @Test
     @DisplayName("Validates non-negative player counts in PlaceholderContext")
     void validatesPlaceholderContextBounds() {
         assertThrows(IllegalArgumentException.class, () -> new PlaceholderContext(-1, 10));

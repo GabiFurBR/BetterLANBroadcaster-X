@@ -9,6 +9,7 @@ import com.betterlanbroadcasterx.core.network.NetworkInterfaceProvider;
 import com.betterlanbroadcasterx.core.network.NetworkInterfaceSelector;
 import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
+import com.betterlanbroadcasterx.core.placeholder.PlaceholderResolver;
 import com.betterlanbroadcasterx.core.placeholder.ServerStatusProvider;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.core.platform.BlbxScheduler;
@@ -509,6 +510,41 @@ class LanBroadcastEngineTest {
         assertEquals(2, transport.openCalls.get());
     }
 
+    @Test
+    @DisplayName("Sends nothing until a dynamic MOTD is known and never caches it")
+    void waitsForDynamicMotdAndDoesNotCacheIt() {
+        FakeTransport transport = new FakeTransport();
+        AtomicReference<String> motd = new AtomicReference<>();
+        LanBroadcastEngine engine = createEngine(
+                () -> List.of(ETH0), transport, fixedStatus(25565), new ManualScheduler(),
+                new AtomicLong(0L), new AtomicLong(0L),
+                new PlaceholderResolver() {
+                    @Override
+                    public String resolve(String template, PlaceholderContext context) {
+                        return motd.get();
+                    }
+
+                    @Override
+                    public boolean isDynamic(String template) {
+                        return true;
+                    }
+                }
+        );
+        engine.start(BroadcastConfig.builder().broadcastEnabled(true).motd("%tps%").build()).join();
+
+        engine.executeBroadcastCycle();
+        assertEquals(0, transport.sentPayloads.size());
+        assertEquals(0L, engine.status().packetsFailed());
+
+        motd.set("20");
+        engine.executeBroadcastCycle();
+        motd.set("19");
+        engine.executeBroadcastCycle();
+
+        assertEquals("[MOTD]20[/MOTD][AD]25565[/AD]", new String(transport.sentPayloads.get(0), StandardCharsets.UTF_8));
+        assertEquals("[MOTD]19[/MOTD][AD]25565[/AD]", new String(transport.sentPayloads.get(1), StandardCharsets.UTF_8));
+    }
+
     private static LanBroadcastEngine createEngine(
             NetworkInterfaceProvider provider,
             MulticastTransport transport,
@@ -517,13 +553,26 @@ class LanBroadcastEngineTest {
             AtomicLong nanoClock,
             AtomicLong epochClock
     ) {
+        return createEngine(provider, transport, statusProvider, scheduler, nanoClock, epochClock,
+                new CorePlaceholderResolver());
+    }
+
+    private static LanBroadcastEngine createEngine(
+            NetworkInterfaceProvider provider,
+            MulticastTransport transport,
+            ServerStatusProvider statusProvider,
+            BlbxScheduler scheduler,
+            AtomicLong nanoClock,
+            AtomicLong epochClock,
+            PlaceholderResolver placeholderResolver
+    ) {
         return new LanBroadcastEngine(
                 new LanPacketCodec(),
                 provider,
                 new NetworkInterfaceSelector(),
                 transport,
                 statusProvider,
-                new CorePlaceholderResolver(),
+                placeholderResolver,
                 scheduler,
                 false,
                 BlbxLogger.noop(),

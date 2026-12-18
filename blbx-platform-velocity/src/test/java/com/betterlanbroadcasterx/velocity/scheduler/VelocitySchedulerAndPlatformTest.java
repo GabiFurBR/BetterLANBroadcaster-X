@@ -1,5 +1,6 @@
 package com.betterlanbroadcasterx.velocity.scheduler;
 
+import com.betterlanbroadcasterx.core.placeholder.CorePlaceholderResolver;
 import com.betterlanbroadcasterx.core.placeholder.PlaceholderContext;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import com.betterlanbroadcasterx.core.platform.ScheduledTaskHandle;
@@ -193,7 +194,7 @@ class VelocitySchedulerAndPlatformTest {
 
     @Test
     void motdResolverSupportsCorePlaceholdersLegacyCodesAndMiniMessage() {
-        VelocityMotdPlaceholderResolver resolver = new VelocityMotdPlaceholderResolver(BlbxLogger.noop());
+        VelocityMotdPlaceholderResolver resolver = new VelocityMotdPlaceholderResolver(new CorePlaceholderResolver(), BlbxLogger.noop());
         PlaceholderContext ctx = new PlaceholderContext(9, 100);
 
         assertEquals("§bProxy LAN §7(9/100)", resolver.resolve("&bProxy LAN &7({online}/{max})", ctx));

@@ -37,7 +37,7 @@ network-interface: auto
 network-interface-exclude: []
 
 # MOTD advertised in the Minecraft LAN discovery packet.
-# Core placeholders: {online}, {max}
+# Core placeholders: {online}, {max}, {version}, {server}
 motd: "A Minecraft Server"
 
 # ============================================================

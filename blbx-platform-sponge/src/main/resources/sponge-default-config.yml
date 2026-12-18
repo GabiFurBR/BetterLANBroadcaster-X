@@ -11,7 +11,8 @@ language: auto
 # Enable diagnostic logging (rate-limited).
 debug: false
 
-# Anonymous metrics (bStats). Not collected on this platform yet; currently only the Velocity build uses it.
+# Enable anonymous metrics (bStats): https://bstats.org
+# Sponge also has to allow it in config/sponge/metrics.conf.
 metrics-enabled: true
 
 # Tell the console and administrators when a new version is available on Modrinth.
@@ -39,7 +40,7 @@ network-interface: auto
 network-interface-exclude: []
 
 # MOTD advertised in the Minecraft LAN discovery packet.
-# Supports {online}, {max}, MiniMessage tags, and legacy & color codes.
+# Supports {online}, {max}, {version}, {server}, MiniMessage tags, and legacy & color codes.
 motd: "A Minecraft Sponge Server"
 
 # ============================================================
