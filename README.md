@@ -25,6 +25,10 @@
   <a href="https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki">English</a>
 </p>
 
+<p align="center">
+  <img src="assets/cards/banner-pt.png" alt="Sem o BLBX cada jogador digita o endereço. Com o BLBX o servidor aparece sozinho." width="900" />
+</p>
+
 ---
 
 ## Visão geral
@@ -50,7 +54,37 @@ Desde a versão **2.1.0**, toda a família Bukkit (**Bukkit, CraftBukkit, Spigot
 
 ---
 
+## Veja funcionando
+
+O servidor não aparece? O `/blb doctor` diz o motivo e como resolver:
+
+<p align="center">
+  <img src="assets/cards/doctor-problem-pt.png" alt="Saída do /blb doctor: o servidor só aceita conexões deste computador, com a solução" width="720" />
+</p>
+
+O texto da lista muda com um comando, com cores e valores do servidor:
+
+<p align="center">
+  <img src="assets/cards/setmotd-pt.png" alt="/blb setmotd com {server} e {version}, e o texto que aparece na lista" width="720" />
+</p>
+
+---
+
 ## Qual JAR baixar?
+
+<p>
+  <img src="assets/badges/bukkit.svg" alt="Disponível para Bukkit" height="48" />
+  <img src="assets/badges/spigot.svg" alt="Disponível para Spigot" height="48" />
+  <img src="assets/badges/paper.svg" alt="Disponível para Paper" height="48" />
+  <img src="assets/badges/purpur.svg" alt="Disponível para Purpur" height="48" />
+  <img src="assets/badges/folia.svg" alt="Disponível para Folia" height="48" />
+  <img src="assets/badges/sponge.svg" alt="Disponível para Sponge" height="48" />
+  <img src="assets/badges/velocity.svg" alt="Disponível para Velocity" height="48" />
+  <img src="assets/badges/bungeecord.svg" alt="Disponível para BungeeCord" height="48" />
+  <img src="assets/badges/waterfall.svg" alt="Disponível para Waterfall" height="48" />
+  <img src="assets/badges/fabric.svg" alt="Disponível para Fabric" height="48" />
+  <img src="assets/badges/neoforge.svg" alt="Disponível para NeoForge" height="48" />
+</p>
 
 Escolha o arquivo correspondente ao ecossistema do seu servidor ou proxy:
 
@@ -93,7 +127,7 @@ O TTL padrão de `1` restringe o multicast ao enlace local, preservando o compor
 
 ## Arquitetura
 
-O BLBX 2.2 é organizado em **7 módulos Gradle** com fronteiras estritas de dependência:
+O BLBX é organizado em **7 módulos Gradle** com fronteiras estritas de dependência:
 
 | Módulo | Plataformas atendidas | Interface administrativa |
 | :--- | :--- | :--- |
