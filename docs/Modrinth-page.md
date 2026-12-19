@@ -16,17 +16,17 @@
 ## Where it runs
 
 <p>
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/bukkit.svg" alt="Available for Bukkit" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/spigot.svg" alt="Available for Spigot" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/paper.svg" alt="Available for Paper" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/purpur.svg" alt="Available for Purpur" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/folia.svg" alt="Available for Folia" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/sponge.svg" alt="Available for Sponge" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/velocity.svg" alt="Available for Velocity" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/bungeecord.svg" alt="Available for BungeeCord" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/waterfall.svg" alt="Available for Waterfall" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/fabric.svg" alt="Available for Fabric" height="48" />
-  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/neoforge.svg" alt="Available for NeoForge" height="48" />
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=bukkit"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/bukkit.svg" alt="Available for Bukkit" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=spigot"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/spigot.svg" alt="Available for Spigot" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=paper"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/paper.svg" alt="Available for Paper" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=purpur"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/purpur.svg" alt="Available for Purpur" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=folia"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/folia.svg" alt="Available for Folia" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=sponge"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/sponge.svg" alt="Available for Sponge" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=velocity"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/velocity.svg" alt="Available for Velocity" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=bungeecord"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/bungeecord.svg" alt="Available for BungeeCord" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=waterfall"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/waterfall.svg" alt="Available for Waterfall" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=fabric"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/fabric.svg" alt="Available for Fabric" height="48" /></a>
+  <a href="https://modrinth.com/plugin/betterlanbroadcaster-x/versions?l=neoforge"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/neoforge.svg" alt="Available for NeoForge" height="48" /></a>
 </p>
 
 | Platform | Minecraft | Java |
