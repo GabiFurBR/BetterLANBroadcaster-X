@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/blbx-banner.png" alt="BetterLANBroadcasterX. One broadcaster. Every platform." width="900" />
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/cards/banner-en.png" alt="Without BLBX every player types the address. With BLBX the server shows up by itself." width="900" />
 </p>
 

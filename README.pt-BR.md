@@ -1,10 +1,6 @@
 <p align="center">
-  <img src="assets/blbx-logo.png" alt="BetterLANBroadcasterX" width="140" />
+  <img src="assets/blbx-banner.png" alt="BetterLANBroadcasterX. One broadcaster. Every platform." width="900" />
 </p>
-
-<h1 align="center">BetterLANBroadcasterX</h1>
-
-<p align="center">One broadcaster. Every platform.</p>
 
 <p align="center"><a href="README.md">English</a> · <strong>Português (Brasil)</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
