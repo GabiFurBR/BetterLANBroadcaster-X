@@ -15,13 +15,11 @@ import com.betterlanbroadcasterx.core.runtime.LanBroadcastEngine;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.Inet6Address;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -41,21 +39,18 @@ final class LanWorldAnnouncer {
     private final PlaceholderResolver placeholders;
     private final BlbxScheduler scheduler;
     private final NetworkInterfaceProvider interfaceProvider;
-    private final Function<Inet6Address, MulticastTransport> transports;
+    private final Supplier<MulticastTransport> transports;
     private final BlbxLogger logger;
 
     // Guarded by this.
     private Session session;
 
-    /**
-     * @param transports creates the transport that also announces to the given IPv6 group, which may be {@code null}
-     */
     LanWorldAnnouncer(
             Path configFile,
             PlaceholderResolver placeholders,
             BlbxScheduler scheduler,
             NetworkInterfaceProvider interfaceProvider,
-            Function<Inet6Address, MulticastTransport> transports,
+            Supplier<MulticastTransport> transports,
             BlbxLogger logger
     ) {
         this.configStore = new YamlConfigStore(configFile, scheduler::runAsync, DEFAULT_CONFIG_RESOURCE, DEFAULTS);
@@ -187,7 +182,7 @@ final class LanWorldAnnouncer {
                     new LanPacketCodec(),
                     interfaceProvider,
                     new NetworkInterfaceSelector(),
-                    transports.apply(world.ipv6Group()),
+                    transports.get(),
                     world,
                     new LanWorldText(placeholders, world.player(), world.name()),
                     scheduler,

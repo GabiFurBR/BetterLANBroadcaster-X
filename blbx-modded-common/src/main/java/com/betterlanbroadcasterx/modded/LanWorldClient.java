@@ -14,8 +14,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import org.slf4j.LoggerFactory;
 
-import java.net.Inet6Address;
-import java.net.InetAddress;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -42,7 +40,7 @@ public final class LanWorldClient {
                 placeholders,
                 new DefaultBlbxScheduler("BLBX-" + platform.displayName() + "-Worker"),
                 new JvmNetworkInterfaceProvider(LOGGER),
-                ipv6Group -> new NioDatagramMulticastTransport(LOGGER, ipv6Group),
+                () -> new NioDatagramMulticastTransport(LOGGER),
                 LOGGER
         );
     }
@@ -58,16 +56,13 @@ public final class LanWorldClient {
     /**
      * @param pinger Minecraft's announcement of the open world
      * @param port   port of that world
-     * @param group  multicast group the game announces to
      * @param open   whether the world is still open to LAN
      * @return {@code false} when Minecraft must send its own packet
      */
-    public static boolean takesOver(Object pinger, String port, InetAddress group, BooleanSupplier open) {
+    public static boolean takesOver(Object pinger, String port, BooleanSupplier open) {
         LanWorldClient client = instance;
-        return client != null && client.announcer.takesOver(pinger, open, () -> openWorld(
-                Integer.parseInt(port),
-                group instanceof Inet6Address ipv6Group ? ipv6Group : null
-        ));
+        return client != null
+                && client.announcer.takesOver(pinger, open, () -> openWorld(Integer.parseInt(port)));
     }
 
     public static void stop(Object pinger) {
@@ -100,7 +95,7 @@ public final class LanWorldClient {
 
     private void openScreen(Screen menu) {
         try {
-            LanWorld world = openWorld(0, null);
+            LanWorld world = openWorld(0);
             LanWorldText text = new LanWorldText(placeholders, world.player(), world.name());
             show(new LanWorldScreen(
                     menu,
@@ -127,7 +122,7 @@ public final class LanWorldClient {
         }
     }
 
-    private static LanWorld openWorld(int port, Inet6Address ipv6Group) {
+    private static LanWorld openWorld(int port) {
         Minecraft minecraft = Minecraft.getInstance();
         IntegratedServer server = minecraft.getSingleplayerServer();
         if (server == null) {
@@ -137,7 +132,6 @@ public final class LanWorldClient {
                 minecraft.getUser().getName(),
                 server.getWorldData().getLevelName(),
                 port,
-                ipv6Group,
                 new ModServerStatusProvider(server)::placeholderContext
         );
     }

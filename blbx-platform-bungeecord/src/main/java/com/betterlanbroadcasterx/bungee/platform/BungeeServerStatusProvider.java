@@ -34,15 +34,25 @@ public final class BungeeServerStatusProvider implements ServerStatusProvider {
     }
 
     @Override
-    @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo
     public int detectedServerPort() {
+        InetSocketAddress address = listenerAddress();
+        return address == null ? 0 : address.getPort();
+    }
+
+    @Override
+    public boolean acceptsIpv6() {
+        return ServerStatusProvider.listensOnEveryAddress(listenerAddress());
+    }
+
+    @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo
+    private InetSocketAddress listenerAddress() {
         ProxyConfig config = proxyServer.getConfig();
         if (config == null) {
-            return 0;
+            return null;
         }
         Collection<ListenerInfo> listeners = config.getListeners();
         if (listeners == null || listeners.isEmpty()) {
-            return 0;
+            return null;
         }
         for (ListenerInfo listener : listeners) {
             if (listener == null) {
@@ -52,11 +62,11 @@ public final class BungeeServerStatusProvider implements ServerStatusProvider {
             if (address instanceof InetSocketAddress inet) {
                 int port = inet.getPort();
                 if (port >= 1 && port <= 65_535) {
-                    return port;
+                    return inet;
                 }
             }
         }
-        return 0;
+        return null;
     }
 
     @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo/playerLimit

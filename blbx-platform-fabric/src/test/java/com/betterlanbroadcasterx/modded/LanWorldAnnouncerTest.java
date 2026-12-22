@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.net.Inet6Address;
-import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,7 +23,6 @@ import java.util.concurrent.CompletionException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,10 +49,7 @@ class LanWorldAnnouncerTest {
                 new CorePlaceholderResolver("26.1.2", "Fabric"),
                 scheduler,
                 () -> adapters,
-                group -> {
-                    network.ipv6Group = group;
-                    return network;
-                },
+                () -> network,
                 BlbxLogger.noop()
         );
     }
@@ -65,7 +59,7 @@ class LanWorldAnnouncerTest {
         assertTrue(openWorld());
         assertEquals(List.of("[MOTD]Steve - My World[/MOTD][AD]25565[/AD]"), network.nextPackets());
         assertEquals(List.of(ETHERNET), network.adapters);
-        assertNull(network.ipv6Group);
+        assertTrue(network.ipv6);
         assertTrue(Files.exists(configFile));
     }
 
@@ -173,13 +167,6 @@ class LanWorldAnnouncerTest {
     }
 
     @Test
-    void alsoAnnouncesToTheIpv6GroupOfTheGame() throws IOException {
-        Inet6Address group = (Inet6Address) InetAddress.getByName("ff75:230::60");
-        announcer.takesOver(pinger, () -> true, () -> new LanWorld("Steve", "My World", 25565, group, this::players));
-        assertEquals(group, network.ipv6Group);
-    }
-
-    @Test
     void offersOnlyUsableAdapters() {
         NetworkInterfaceDescriptor unplugged =
                 new NetworkInterfaceDescriptor("eth1", "Unplugged", List.of(), false, false, true, false, false);
@@ -209,7 +196,7 @@ class LanWorldAnnouncerTest {
     }
 
     private LanWorld world() {
-        return new LanWorld("Steve", "My World", 25565, null, this::players);
+        return new LanWorld("Steve", "My World", 25565, this::players);
     }
 
     private PlaceholderContext players() {
@@ -224,7 +211,7 @@ class LanWorldAnnouncerTest {
 
         private final List<String> packets = new ArrayList<>();
         private List<NetworkInterfaceDescriptor> adapters = List.of();
-        private Inet6Address ipv6Group;
+        private boolean ipv6;
 
         private List<String> nextPackets() {
             packets.clear();
@@ -238,7 +225,8 @@ class LanWorldAnnouncerTest {
         }
 
         @Override
-        public SendResult sendAll(byte[] payload) {
+        public SendResult sendAll(byte[] payload, boolean ipv6) {
+            this.ipv6 = ipv6;
             packets.add(new String(payload, StandardCharsets.UTF_8));
             return new SendResult(adapters.size(), 0);
         }

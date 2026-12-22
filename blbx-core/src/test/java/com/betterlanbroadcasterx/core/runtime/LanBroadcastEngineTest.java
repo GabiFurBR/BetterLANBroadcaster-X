@@ -263,7 +263,7 @@ class LanBroadcastEngineTest {
 
         FakeTransport blockingTransport = new FakeTransport() {
             @Override
-            public SendResult sendAll(byte[] payload) throws IOException {
+            public SendResult sendAll(byte[] payload, boolean ipv6) throws IOException {
                 enteredSend.countDown();
                 try {
                     if (!releaseSend.await(5, TimeUnit.SECONDS)) {
@@ -273,7 +273,7 @@ class LanBroadcastEngineTest {
                     Thread.currentThread().interrupt();
                     throw new IOException("Interrupted during test send.", exception);
                 }
-                return super.sendAll(payload);
+                return super.sendAll(payload, ipv6);
             }
         };
 
@@ -545,6 +545,39 @@ class LanBroadcastEngineTest {
         assertEquals("[MOTD]19[/MOTD][AD]25565[/AD]", new String(transport.sentPayloads.get(1), StandardCharsets.UTF_8));
     }
 
+    @Test
+    @DisplayName("Announces over IPv6 only while the server accepts it, and asks again on reload")
+    void announcesOverIpv6OnlyWhileTheServerAcceptsIt() {
+        FakeTransport transport = new FakeTransport();
+        AtomicBoolean acceptsIpv6 = new AtomicBoolean(false);
+        ServerStatusProvider statusProvider = new ServerStatusProvider() {
+            @Override
+            public PlaceholderContext placeholderContext() {
+                return new PlaceholderContext(1, 10);
+            }
+
+            @Override
+            public int detectedServerPort() {
+                return 25565;
+            }
+
+            @Override
+            public boolean acceptsIpv6() {
+                return acceptsIpv6.get();
+            }
+        };
+        LanBroadcastEngine engine = createEngine(
+                () -> List.of(ETH0), transport, statusProvider, new ManualScheduler(), new AtomicLong(), new AtomicLong());
+
+        engine.start(BroadcastConfig.defaults()).join();
+        engine.executeBroadcastCycle();
+        acceptsIpv6.set(true);
+        engine.reconfigure(BroadcastConfig.defaults()).join();
+        engine.executeBroadcastCycle();
+
+        assertEquals(List.of(false, true), transport.sentOverIpv6);
+    }
+
     private static LanBroadcastEngine createEngine(
             NetworkInterfaceProvider provider,
             MulticastTransport transport,
@@ -640,6 +673,7 @@ class LanBroadcastEngineTest {
         final AtomicInteger closeCalls = new AtomicInteger();
         final AtomicBoolean failNextSend = new AtomicBoolean(false);
         final List<byte[]> sentPayloads = new CopyOnWriteArrayList<>();
+        final List<Boolean> sentOverIpv6 = new CopyOnWriteArrayList<>();
         AtomicBoolean failOpenFlag = new AtomicBoolean(false);
         private volatile List<NetworkInterfaceDescriptor> active = List.of();
 
@@ -653,11 +687,12 @@ class LanBroadcastEngineTest {
         }
 
         @Override
-        public SendResult sendAll(byte[] payload) throws IOException {
+        public SendResult sendAll(byte[] payload, boolean ipv6) throws IOException {
             if (failNextSend.getAndSet(false)) {
                 return new SendResult(0, Math.max(1, active.size()));
             }
             sentPayloads.add(payload);
+            sentOverIpv6.add(ipv6);
             return new SendResult(active.size(), 0);
         }
 

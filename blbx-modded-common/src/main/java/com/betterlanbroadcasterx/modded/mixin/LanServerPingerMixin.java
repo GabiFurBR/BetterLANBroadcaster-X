@@ -31,7 +31,7 @@ abstract class LanServerPingerMixin {
             at = @At(value = "INVOKE", target = "Ljava/net/DatagramSocket;send(Ljava/net/DatagramPacket;)V")
     )
     private boolean blbx$leaveToMinecraft(DatagramSocket socket, DatagramPacket packet) {
-        return !LanWorldClient.takesOver(this, serverAddress, packet.getAddress(), () -> isRunning);
+        return !LanWorldClient.takesOver(this, serverAddress, () -> isRunning);
     }
 
     @Inject(method = "interrupt", at = @At("TAIL"))

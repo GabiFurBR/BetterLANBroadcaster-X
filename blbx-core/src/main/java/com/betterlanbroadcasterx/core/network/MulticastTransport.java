@@ -1,6 +1,7 @@
 package com.betterlanbroadcasterx.core.network;
 
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
+import com.betterlanbroadcasterx.core.protocol.LanDiscoveryProtocol;
 
 import java.io.IOException;
 import java.util.List;
@@ -33,9 +34,10 @@ public interface MulticastTransport extends AutoCloseable {
     /**
      * Transmits an encoded UTF-8 discovery payload across all active interface channels.
      *
-     * @return immutable per-cycle delivery counters (sent vs failed)
+     * @param ipv6 whether interfaces with IPv6 also send it to {@link LanDiscoveryProtocol#IPV6_MULTICAST_ADDRESS}
+     * @return immutable per-cycle delivery counters of the IPv4 group (sent vs failed)
      */
-    SendResult sendAll(byte[] payload) throws IOException;
+    SendResult sendAll(byte[] payload, boolean ipv6) throws IOException;
 
     /**
      * Returns an immutable snapshot of currently open interfaces managed by this transport.

@@ -41,4 +41,9 @@ public final class VelocityServerStatusProvider implements ServerStatusProvider 
         int port = bound.getPort();
         return (port >= 1 && port <= 65_535) ? port : 0;
     }
+
+    @Override
+    public boolean acceptsIpv6() {
+        return ServerStatusProvider.listensOnEveryAddress(proxyServer.getBoundAddress());
+    }
 }

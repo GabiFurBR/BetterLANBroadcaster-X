@@ -9,17 +9,14 @@ plugins {
     alias(libs.plugins.shadow) apply false
 }
 
-val mods = setOf("blbx-platform-fabric", "blbx-platform-neoforge")
-
 allprojects {
     group = "com.betterlanbroadcasterx"
-    // The mods can be released on their own, because only they have features for the game itself.
-    version = if (name in mods) "2.4.1" else "2.4.0"
+    version = "2.4.2"
 }
 
 subprojects {
     // Minecraft 26.1+ requires Java 25; everything else supports servers that still run on Java 17.
-    val targetJava = if (name in mods) 25 else 17
+    val targetJava = if (name in setOf("blbx-platform-fabric", "blbx-platform-neoforge")) 25 else 17
 
     repositories {
         mavenCentral()

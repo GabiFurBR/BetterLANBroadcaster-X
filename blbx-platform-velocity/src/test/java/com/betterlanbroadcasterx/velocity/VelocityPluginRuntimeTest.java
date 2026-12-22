@@ -241,7 +241,7 @@ class VelocityPluginRuntimeTest {
             }
 
             @Override
-            public SendResult sendAll(byte[] payload) {
+            public SendResult sendAll(byte[] payload, boolean ipv6) {
                 sentPayloads.add(payload.clone());
                 int call = sendCalls.incrementAndGet();
                 if (call == 1) {

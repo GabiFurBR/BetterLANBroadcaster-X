@@ -262,6 +262,16 @@ class BukkitSchedulerAndFoliaTest {
     }
 
     @Test
+    void bukkitServerStatusProviderAcceptsIpv6UnlessServerIpIsSet() {
+        Server server = mock(Server.class);
+        when(server.getIp()).thenReturn("");
+        assertTrue(new BukkitServerStatusProvider(server).acceptsIpv6());
+
+        when(server.getIp()).thenReturn("192.168.0.10");
+        assertFalse(new BukkitServerStatusProvider(server).acceptsIpv6());
+    }
+
+    @Test
     void motdResolverSupportsLegacyWithoutAdventureAndMiniMessageWithBridge() {
         PlaceholderContext ctx = new PlaceholderContext(4, 20);
 

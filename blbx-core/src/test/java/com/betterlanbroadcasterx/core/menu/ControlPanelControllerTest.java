@@ -237,7 +237,7 @@ class ControlPanelControllerTest {
             }
 
             @Override
-            public SendResult sendAll(byte[] payload) {
+            public SendResult sendAll(byte[] payload, boolean ipv6) {
                 return new SendResult(active.size(), 0);
             }
 

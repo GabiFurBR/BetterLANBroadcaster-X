@@ -167,7 +167,7 @@ class BungeeAdapterTest {
             }
 
             @Override
-            public SendResult sendAll(byte[] payload) {
+            public SendResult sendAll(byte[] payload, boolean ipv6) {
                 payloads.add(payload.clone());
                 sentLatch.countDown();
                 return new SendResult(1, 0);
@@ -371,6 +371,18 @@ class BungeeAdapterTest {
         assertEquals("§eBungee §7(4/80)", new BungeeMotdPlaceholderResolver(new CorePlaceholderResolver()).resolve("&eBungee &7({online}/{max})", new PlaceholderContext(4, 80)));
         assertEquals("1.8.x-26.x", BungeeMotdPlaceholderResolver.versionRange("1.8.x, 1.9.x, 26.x"));
         assertEquals("1.8.x-26.x", BungeeMotdPlaceholderResolver.versionRange("1.8.x-26.x"));
+    }
+
+    @Test
+    @SuppressWarnings("deprecation") // ProxyConfig is the only public BungeeCord 1.20 API exposing ListenerInfo
+    void statusProviderAcceptsIpv6UnlessTheListenerIsBoundToOneAddress() {
+        ProxyServer proxy = mockBungeeProxy("BungeeCord", 25577, 0, 20);
+        BungeeServerStatusProvider status = new BungeeServerStatusProvider(proxy);
+        assertTrue(status.acceptsIpv6());
+
+        ListenerInfo listener = proxy.getConfig().getListeners().iterator().next();
+        when(listener.getSocketAddress()).thenReturn(new InetSocketAddress("192.168.0.10", 25577));
+        assertFalse(status.acceptsIpv6());
     }
 
     private static void flushScheduler(BungeePlatformScheduler scheduler) throws Exception {

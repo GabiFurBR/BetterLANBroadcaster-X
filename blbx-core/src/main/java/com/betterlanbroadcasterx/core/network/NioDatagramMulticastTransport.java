@@ -3,6 +3,7 @@ package com.betterlanbroadcasterx.core.network;
 import com.betterlanbroadcasterx.core.config.BroadcastConfig;
 import com.betterlanbroadcasterx.core.config.ConfigValidator;
 import com.betterlanbroadcasterx.core.platform.BlbxLogger;
+import com.betterlanbroadcasterx.core.protocol.LanDiscoveryProtocol;
 
 import java.io.IOException;
 import java.net.Inet6Address;
@@ -29,18 +30,18 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>Explicit IPv4 sockets ({@link StandardProtocolFamily#INET}) with {@code IP_MULTICAST_IF}
  *       and {@code IP_MULTICAST_TTL} bound to wildcard ephemeral port {@code 0}.</li>
  *   <li>Zero DNS lookups when resolving the numeric IPv4 multicast destination.</li>
- *   <li>Optional second group for IPv6 listeners. It is only used where IPv6 works and never counts as a failure.</li>
+ *   <li>Second group for Forge and NeoForge clients, which listen on IPv6. It is only used where IPv6 works and
+ *       never counts as a failure.</li>
  *   <li>Atomic replacement: new channels are opened before replacing and closing old channels,
  *       so a failed open/reconfigure never destroys an active transport set.</li>
  *   <li>Per-interface failures are logged once until that interface works again, so an offline host does
  *       not flood the console on every broadcast cycle.</li>
- *   <li>Lock-free reads during {@link #sendAll(byte[])} and {@link #activeInterfaces()}.</li>
+ *   <li>Lock-free reads during {@link #sendAll(byte[], boolean)} and {@link #activeInterfaces()}.</li>
  * </ul>
  */
 public final class NioDatagramMulticastTransport implements MulticastTransport {
 
     private final BlbxLogger logger;
-    private final Inet6Address ipv6Group;
     private final AtomicReference<TransportState> stateRef = new AtomicReference<>(TransportState.EMPTY);
     private final Set<String> failingInterfaces = ConcurrentHashMap.newKeySet();
 
@@ -49,15 +50,7 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
     }
 
     public NioDatagramMulticastTransport(BlbxLogger logger) {
-        this(logger, null);
-    }
-
-    /**
-     * @param ipv6Group IPv6 group that also receives every announcement, or {@code null} for none
-     */
-    public NioDatagramMulticastTransport(BlbxLogger logger, Inet6Address ipv6Group) {
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
-        this.ipv6Group = ipv6Group;
     }
 
     @Override
@@ -69,6 +62,8 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
         }
 
         InetSocketAddress destination = resolveNumericMulticastDestination(config);
+        InetSocketAddress ipv6Destination =
+                new InetSocketAddress(LanDiscoveryProtocol.IPV6_MULTICAST_ADDRESS, config.multicastPort());
         List<InterfaceChannel> opened = new ArrayList<>(interfaces.size());
         IOException lastFailure = null;
 
@@ -78,7 +73,9 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
             }
             try {
                 DatagramChannel channel = openChannel(descriptor, config.ttl(), destination.getAddress());
-                opened.add(new InterfaceChannel(descriptor, channel, openIpv6Channel(descriptor, config.ttl())));
+                DatagramChannel ipv6Channel =
+                        openIpv6Channel(descriptor, config.ttl(), ipv6Destination.getAddress());
+                opened.add(new InterfaceChannel(descriptor, channel, ipv6Channel));
             } catch (IOException | RuntimeException exception) {
                 IOException wrapped = exception instanceof IOException ioException
                         ? ioException
@@ -99,13 +96,13 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
             throw new IOException("No valid IPv4 multicast channels could be opened.");
         }
 
-        TransportState nextState = new TransportState(destination, List.copyOf(opened));
+        TransportState nextState = new TransportState(destination, ipv6Destination, List.copyOf(opened));
         TransportState previousState = stateRef.getAndSet(nextState);
         closeQuietlyWithLogging(previousState);
     }
 
     @Override
-    public SendResult sendAll(byte[] payload) throws IOException {
+    public SendResult sendAll(byte[] payload, boolean ipv6) throws IOException {
         Objects.requireNonNull(payload, "payload must not be null");
         TransportState current = stateRef.get();
         if (current.channels.isEmpty() || current.destination == null) {
@@ -117,7 +114,9 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
         int failed = 0;
 
         for (InterfaceChannel entry : current.channels) {
-            sendIpv6(entry, buffer, current.destination.getPort());
+            if (ipv6) {
+                sendIpv6(entry, buffer, current.ipv6Destination);
+            }
             if (!entry.channel.isOpen()) {
                 failed++;
                 continue;
@@ -170,25 +169,22 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
     /**
      * @return {@code null} when this interface or the JVM has no IPv6
      */
-    private DatagramChannel openIpv6Channel(NetworkInterfaceDescriptor descriptor, int ttl) {
-        if (ipv6Group == null) {
-            return null;
-        }
+    private DatagramChannel openIpv6Channel(NetworkInterfaceDescriptor descriptor, int ttl, InetAddress group) {
         try {
-            return openChannel(descriptor, ttl, ipv6Group);
+            return openChannel(descriptor, ttl, group);
         } catch (IOException | RuntimeException exception) {
             logger.debug("No IPv6 multicast on interface '" + descriptor.name() + "': " + exception.getMessage());
             return null;
         }
     }
 
-    private void sendIpv6(InterfaceChannel entry, ByteBuffer buffer, int port) {
+    private void sendIpv6(InterfaceChannel entry, ByteBuffer buffer, InetSocketAddress destination) {
         if (entry.ipv6Channel == null) {
             return;
         }
         try {
             buffer.rewind();
-            entry.ipv6Channel.send(buffer, new InetSocketAddress(ipv6Group, port));
+            entry.ipv6Channel.send(buffer, destination);
         } catch (IOException | RuntimeException exception) {
             if (failingInterfaces.add(entry.descriptor.name() + " (IPv6)")) {
                 logger.debug("IPv6 multicast failed on interface '" + entry.descriptor.name() + "': "
@@ -288,7 +284,7 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
     }
 
     /**
-     * @param ipv6Channel {@code null} when the interface has no IPv6 or no IPv6 group is used
+     * @param ipv6Channel {@code null} when the interface or the JVM has no IPv6
      */
     private record InterfaceChannel(
             NetworkInterfaceDescriptor descriptor,
@@ -300,7 +296,11 @@ public final class NioDatagramMulticastTransport implements MulticastTransport {
         }
     }
 
-    private record TransportState(InetSocketAddress destination, List<InterfaceChannel> channels) {
-        private static final TransportState EMPTY = new TransportState(null, List.of());
+    private record TransportState(
+            InetSocketAddress destination,
+            InetSocketAddress ipv6Destination,
+            List<InterfaceChannel> channels
+    ) {
+        private static final TransportState EMPTY = new TransportState(null, null, List.of());
     }
 }

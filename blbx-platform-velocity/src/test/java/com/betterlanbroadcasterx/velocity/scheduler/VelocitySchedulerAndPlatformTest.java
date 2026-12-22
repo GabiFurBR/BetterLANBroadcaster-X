@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -190,6 +191,18 @@ class VelocitySchedulerAndPlatformTest {
         VelocityServerStatusProvider fallbackProvider = new VelocityServerStatusProvider(unconfigured);
         assertEquals(0, fallbackProvider.placeholderContext().maxPlayers());
         assertEquals(0, fallbackProvider.detectedServerPort());
+    }
+
+    @Test
+    void statusProviderAcceptsIpv6UnlessTheProxyIsBoundToOneAddress() {
+        ProxyServer proxy = mock(ProxyServer.class);
+        VelocityServerStatusProvider provider = new VelocityServerStatusProvider(proxy);
+
+        when(proxy.getBoundAddress()).thenReturn(new InetSocketAddress("0.0.0.0", 25577));
+        assertTrue(provider.acceptsIpv6());
+
+        when(proxy.getBoundAddress()).thenReturn(new InetSocketAddress("192.168.0.10", 25577));
+        assertFalse(provider.acceptsIpv6());
     }
 
     @Test

@@ -31,4 +31,9 @@ final class ModServerStatusProvider implements ServerStatusProvider {
     public int detectedServerPort() {
         return server.getPort();
     }
+
+    @Override
+    public boolean acceptsIpv6() {
+        return ServerStatusProvider.listensOnEveryAddress(server.getLocalIp());
+    }
 }

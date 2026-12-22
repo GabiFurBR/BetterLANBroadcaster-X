@@ -14,6 +14,12 @@ public final class LanDiscoveryProtocol {
     /** Fixed IPv4 multicast group used by Minecraft LAN discovery. */
     public static final String DEFAULT_MULTICAST_ADDRESS = "224.0.2.60";
 
+    /**
+     * IPv6 multicast group where Forge and NeoForge clients listen, instead of the IPv4 one, on computers with IPv6.
+     * The port and the payload are the same.
+     */
+    public static final String IPV6_MULTICAST_ADDRESS = "ff75:230::60";
+
     /** Fixed UDP destination port used by Minecraft LAN discovery. */
     public static final int DEFAULT_MULTICAST_PORT = 4445;
 

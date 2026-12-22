@@ -48,7 +48,7 @@ class NioDatagramMulticastTransportTest {
         assertThrows(IOException.class, () -> transport.open(BroadcastConfig.defaults(), List.of(missingNic)));
         assertTrue(transport.activeInterfaces().isEmpty());
 
-        assertThrows(IOException.class, () -> transport.sendAll("[MOTD]Test[/MOTD][AD]25565[/AD]".getBytes(StandardCharsets.UTF_8)));
+        assertThrows(IOException.class, () -> transport.sendAll("[MOTD]Test[/MOTD][AD]25565[/AD]".getBytes(StandardCharsets.UTF_8), true));
 
         assertDoesNotThrow(transport::close);
         assertDoesNotThrow(transport::close);
@@ -70,7 +70,7 @@ class NioDatagramMulticastTransportTest {
     }
 
     @Test
-    @DisplayName("Also announces to the IPv6 group, without failing on interfaces that only have IPv4")
+    @DisplayName("Also announces where Forge and NeoForge listen if the server accepts IPv6, even with IPv4-only interfaces")
     void announcesToIpv6Group() throws IOException {
         List<NetworkInterfaceDescriptor> eligible = eligibleInterfaces();
         Inet6Address group = (Inet6Address) InetAddress.getByName("ff75:230::60");
@@ -80,10 +80,11 @@ class NioDatagramMulticastTransportTest {
             assumeTrue(joinIpv6(receiver, group, eligible), "This host has no IPv6 multicast interface.");
             receiver.setSoTimeout(3_000);
             BroadcastConfig config = BroadcastConfig.builder().multicastPort(receiver.getLocalPort()).build();
-            NioDatagramMulticastTransport transport = new NioDatagramMulticastTransport(BlbxLogger.noop(), group);
+            NioDatagramMulticastTransport transport = new NioDatagramMulticastTransport();
             try {
                 transport.open(config, eligible);
-                assertEquals(new MulticastTransport.SendResult(eligible.size(), 0), transport.sendAll(payload));
+                transport.sendAll("The server refuses IPv6".getBytes(StandardCharsets.UTF_8), false);
+                assertEquals(new MulticastTransport.SendResult(eligible.size(), 0), transport.sendAll(payload, true));
 
                 DatagramPacket packet = new DatagramPacket(new byte[1024], 1024);
                 do {
@@ -93,7 +94,7 @@ class NioDatagramMulticastTransportTest {
             } finally {
                 transport.close();
             }
-            assertThrows(IOException.class, () -> transport.sendAll(payload));
+            assertThrows(IOException.class, () -> transport.sendAll(payload, true));
         }
     }
 

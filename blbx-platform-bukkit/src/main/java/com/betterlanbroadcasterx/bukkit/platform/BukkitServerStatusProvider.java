@@ -23,18 +23,21 @@ public final class BukkitServerStatusProvider implements ServerStatusProvider, L
     private final AtomicInteger onlinePlayers;
     private volatile int maxPlayers;
     private volatile int serverPort;
+    private final boolean acceptsIpv6;
 
     public BukkitServerStatusProvider(Server server) {
         Objects.requireNonNull(server, "server must not be null");
         this.onlinePlayers = new AtomicInteger(Math.max(0, server.getOnlinePlayers().size()));
         this.maxPlayers = Math.max(0, server.getMaxPlayers());
         this.serverPort = server.getPort();
+        this.acceptsIpv6 = ServerStatusProvider.listensOnEveryAddress(server.getIp());
     }
 
     public BukkitServerStatusProvider(int initialOnline, int maxPlayers, int serverPort) {
         this.onlinePlayers = new AtomicInteger(Math.max(0, initialOnline));
         this.maxPlayers = Math.max(0, maxPlayers);
         this.serverPort = serverPort;
+        this.acceptsIpv6 = true;
     }
 
     /**
@@ -65,5 +68,10 @@ public final class BukkitServerStatusProvider implements ServerStatusProvider, L
     @Override
     public int detectedServerPort() {
         return serverPort;
+    }
+
+    @Override
+    public boolean acceptsIpv6() {
+        return acceptsIpv6;
     }
 }

@@ -20,6 +20,7 @@ public final class SpongeServerStatusProvider implements ServerStatusProvider {
     private final AtomicInteger onlinePlayers = new AtomicInteger(0);
     private volatile int maxPlayers;
     private volatile int boundPort;
+    private volatile boolean acceptsIpv6 = true;
 
     public SpongeServerStatusProvider(Server server) {
         Objects.requireNonNull(server, "server must not be null");
@@ -39,6 +40,10 @@ public final class SpongeServerStatusProvider implements ServerStatusProvider {
         Optional<InetSocketAddress> bound = server.boundAddress();
         int port = bound.map(InetSocketAddress::getPort).orElse(0);
         this.boundPort = (port >= 1 && port <= 65_535) ? port : 0;
+        // Sponge reports an empty server-ip as localhost.
+        this.acceptsIpv6 = bound.map(InetSocketAddress::getAddress)
+                .map(address -> address.isAnyLocalAddress() || address.isLoopbackAddress())
+                .orElse(true);
     }
 
     public void onPlayerJoin() {
@@ -57,5 +62,10 @@ public final class SpongeServerStatusProvider implements ServerStatusProvider {
     @Override
     public int detectedServerPort() {
         return boundPort;
+    }
+
+    @Override
+    public boolean acceptsIpv6() {
+        return acceptsIpv6;
     }
 }

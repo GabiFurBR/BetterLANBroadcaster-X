@@ -169,7 +169,7 @@ class SpongeAdapterTest {
             }
 
             @Override
-            public SendResult sendAll(byte[] payload) {
+            public SendResult sendAll(byte[] payload, boolean ipv6) {
                 payloads.add(payload.clone());
                 sentLatch.countDown();
                 return new SendResult(1, 0);
@@ -401,6 +401,20 @@ class SpongeAdapterTest {
         assertEquals("§aSponge §7(2/25)", resolver.resolve("&aSponge &7({online}/{max})", new PlaceholderContext(2, 25)));
         String mm = resolver.resolve("<green>Sponge</green> ({online}/{max})", new PlaceholderContext(2, 25));
         assertTrue(mm.contains("Sponge") && mm.contains("(2/25)") && mm.contains("§"));
+    }
+
+    @Test
+    void statusProviderAcceptsIpv6UnlessServerIpIsSet() {
+        assertTrue(acceptsIpv6("0.0.0.0"));
+        // Sponge creates the address from the text of server-ip, and Java reads an empty text as localhost.
+        assertTrue(acceptsIpv6(""));
+        assertFalse(acceptsIpv6("192.168.0.10"));
+    }
+
+    private static boolean acceptsIpv6(String serverIp) {
+        Server server = mockServer(25565, 0, 20);
+        when(server.boundAddress()).thenReturn(Optional.of(new InetSocketAddress(serverIp, 25565)));
+        return new SpongeServerStatusProvider(server).acceptsIpv6();
     }
 
     private static void flushScheduler(SpongePlatformScheduler scheduler) throws Exception {

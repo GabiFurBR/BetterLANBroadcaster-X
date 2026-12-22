@@ -78,6 +78,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
     // Accessed exclusively by serialized tasks running on the scheduler.
     private BroadcastConfig activeConfig = BroadcastConfig.defaults();
     private int advertisedPort;
+    private boolean acceptsIpv6;
     private ScheduledTaskHandle periodicTask;
     private ScheduledTaskHandle startRetryTask;
     private Map<String, Set<String>> selectedInterfaces = Map.of();
@@ -288,6 +289,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
                 transportOpened = true;
                 activeConfig = config;
                 advertisedPort = resolvedPort;
+                acceptsIpv6 = serverStatusProvider.acceptsIpv6();
                 lastError = null;
                 hasAttemptedRecovery = false;
                 invalidatePayloadCache();
@@ -341,6 +343,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
 
         activeConfig = newConfig;
         advertisedPort = resolvedPort;
+        acceptsIpv6 = serverStatusProvider.acceptsIpv6();
         lastError = null;
         invalidatePayloadCache();
 
@@ -406,7 +409,7 @@ public final class LanBroadcastEngine implements BroadcasterLifecycle {
                 publishStatus();
                 return;
             }
-            MulticastTransport.SendResult result = transport.sendAll(payload);
+            MulticastTransport.SendResult result = transport.sendAll(payload, acceptsIpv6);
 
             packetsSent += result.sentCount();
             packetsFailed += result.failedCount();
