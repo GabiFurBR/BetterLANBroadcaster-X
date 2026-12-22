@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Bu dünyayı duyur",
   "betterlanbroadcasterx.lan.announce.tooltip": "Kapalıyken dünyanız Çok Oyunculu ekranında görünmez. Arkadaşlarınız yine de IP adresiniz ve bağlantı noktasıyla katılabilir.",
   "betterlanbroadcasterx.lan.text": "Listede görünen metin",
-  "betterlanbroadcasterx.lan.placeholders": "Kullanabilecekleriniz: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Kullanılabilir: %s",
   "betterlanbroadcasterx.lan.preview": "Önizleme: %s",
   "betterlanbroadcasterx.lan.network": "Ağ",
   "betterlanbroadcasterx.lan.network.tooltip": "Otomatik seçenek, dünyanızı Radmin VPN gibi VPN'ler dahil tüm ağlarda duyurur.",

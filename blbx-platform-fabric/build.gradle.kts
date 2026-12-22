@@ -77,6 +77,7 @@ abstract class VerifyModArtifactTask : DefaultTask() {
                 "com/betterlanbroadcasterx/libs/boostedyaml/YamlDocument.class",
                 "com/betterlanbroadcasterx/modded/ModLifecycle.class",
                 "com/betterlanbroadcasterx/modded/LanWorldClient.class",
+                "com/betterlanbroadcasterx/modded/LanWorldMixinPlugin.class",
                 "com/betterlanbroadcasterx/fabric/BetterLANBroadcasterXFabric.class",
                 "com/betterlanbroadcasterx/fabric/BetterLANBroadcasterXFabricClient.class",
                 "betterlanbroadcasterx.mixins.json",

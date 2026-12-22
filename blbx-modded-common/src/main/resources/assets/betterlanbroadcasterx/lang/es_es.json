@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Anunciar este mundo",
   "betterlanbroadcasterx.lan.announce.tooltip": "Si está desactivado, tu mundo no aparece en la pantalla Multijugador. Tus amigos aún pueden entrar con tu dirección IP y el puerto.",
   "betterlanbroadcasterx.lan.text": "Texto que aparece en la lista",
-  "betterlanbroadcasterx.lan.placeholders": "Puedes usar: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Disponible: %s",
   "betterlanbroadcasterx.lan.preview": "Vista previa: %s",
   "betterlanbroadcasterx.lan.network": "Red",
   "betterlanbroadcasterx.lan.network.tooltip": "En automático, tu mundo se anuncia en todas las redes, incluidas las VPN como Radmin VPN.",

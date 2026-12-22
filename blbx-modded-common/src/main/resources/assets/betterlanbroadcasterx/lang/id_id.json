@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Siarkan dunia ini",
   "betterlanbroadcasterx.lan.announce.tooltip": "Jika dimatikan, duniamu tidak muncul di layar Multipemain. Teman tetap bisa bergabung dengan alamat IP dan port milikmu.",
   "betterlanbroadcasterx.lan.text": "Teks yang tampil di daftar",
-  "betterlanbroadcasterx.lan.placeholders": "Bisa digunakan: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Tersedia: %s",
   "betterlanbroadcasterx.lan.preview": "Pratinjau: %s",
   "betterlanbroadcasterx.lan.network": "Jaringan",
   "betterlanbroadcasterx.lan.network.tooltip": "Mode otomatis menyiarkan duniamu di semua jaringan, termasuk VPN seperti Radmin VPN.",

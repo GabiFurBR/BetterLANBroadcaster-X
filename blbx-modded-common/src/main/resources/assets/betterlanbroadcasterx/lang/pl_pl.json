@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Ogłaszaj ten świat",
   "betterlanbroadcasterx.lan.announce.tooltip": "Gdy wyłączone, twój świat nie pojawia się w trybie wieloosobowym. Znajomi nadal mogą dołączyć, podając twój adres IP i port.",
   "betterlanbroadcasterx.lan.text": "Tekst widoczny na liście",
-  "betterlanbroadcasterx.lan.placeholders": "Możesz użyć: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Dostępne: %s",
   "betterlanbroadcasterx.lan.preview": "Podgląd: %s",
   "betterlanbroadcasterx.lan.network": "Sieć",
   "betterlanbroadcasterx.lan.network.tooltip": "W trybie automatycznym twój świat jest ogłaszany we wszystkich sieciach, także w sieciach VPN, takich jak Radmin VPN.",

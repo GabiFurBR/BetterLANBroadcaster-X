@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Оголошувати цей світ",
   "betterlanbroadcasterx.lan.announce.tooltip": "Якщо вимкнено, ваш світ не з'явиться в меню «Грати в мережі». Друзі все одно зможуть приєднатися за вашою IP-адресою та портом.",
   "betterlanbroadcasterx.lan.text": "Текст у списку",
-  "betterlanbroadcasterx.lan.placeholders": "Можна використати: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Доступно: %s",
   "betterlanbroadcasterx.lan.preview": "Попередній перегляд: %s",
   "betterlanbroadcasterx.lan.network": "Мережа",
   "betterlanbroadcasterx.lan.network.tooltip": "В автоматичному режимі світ оголошується в усіх мережах, зокрема у VPN, як-от Radmin VPN.",

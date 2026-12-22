@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Annoncer ce monde",
   "betterlanbroadcasterx.lan.announce.tooltip": "Si cette option est désactivée, votre monde n'apparaît pas dans l'écran Multijoueur. Vos amis peuvent toujours le rejoindre avec votre adresse IP et le port.",
   "betterlanbroadcasterx.lan.text": "Texte affiché dans la liste",
-  "betterlanbroadcasterx.lan.placeholders": "Vous pouvez utiliser : %s",
+  "betterlanbroadcasterx.lan.placeholders": "Utilisables : %s",
   "betterlanbroadcasterx.lan.preview": "Aperçu : %s",
   "betterlanbroadcasterx.lan.network": "Réseau",
   "betterlanbroadcasterx.lan.network.tooltip": "En mode automatique, votre monde est annoncé sur tous les réseaux, y compris les VPN comme Radmin VPN.",

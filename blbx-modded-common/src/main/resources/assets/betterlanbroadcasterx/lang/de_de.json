@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Diese Welt ankündigen",
   "betterlanbroadcasterx.lan.announce.tooltip": "Wenn ausgeschaltet, erscheint deine Welt nicht im Mehrspielermodus. Freunde können weiterhin mit deiner IP-Adresse und dem Port beitreten.",
   "betterlanbroadcasterx.lan.text": "Text in der Liste",
-  "betterlanbroadcasterx.lan.placeholders": "Du kannst verwenden: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Verwendbar: %s",
   "betterlanbroadcasterx.lan.preview": "Vorschau: %s",
   "betterlanbroadcasterx.lan.network": "Netzwerk",
   "betterlanbroadcasterx.lan.network.tooltip": "Automatisch wird deine Welt in allen Netzwerken angekündigt, auch in VPNs wie Radmin VPN.",

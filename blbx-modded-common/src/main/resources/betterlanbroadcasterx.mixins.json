@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.betterlanbroadcasterx.modded.mixin",
   "compatibilityLevel": "JAVA_25",
+  "plugin": "com.betterlanbroadcasterx.modded.LanWorldMixinPlugin",
   "client": [
     "LanServerPingerMixin",
     "MultiplayerOptionsScreenMixin",

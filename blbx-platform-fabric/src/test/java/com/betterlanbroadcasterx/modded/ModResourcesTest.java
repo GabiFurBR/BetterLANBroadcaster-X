@@ -45,6 +45,8 @@ class ModResourcesTest {
     @Test
     void everyMixinExists() throws IOException {
         JsonObject config = json("/betterlanbroadcasterx.mixins.json");
+        String plugin = config.get("plugin").getAsString();
+        assertNotNull(ModResourcesTest.class.getResource("/" + plugin.replace('.', '/') + ".class"), plugin);
         String directory = "/" + config.get("package").getAsString().replace('.', '/') + "/";
         assertAll(config.getAsJsonArray("client").asList().stream().map(name -> () -> assertNotNull(
                 ModResourcesTest.class.getResource(directory + name.getAsString() + ".class"), name.getAsString()

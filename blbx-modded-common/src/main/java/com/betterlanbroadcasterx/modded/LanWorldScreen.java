@@ -7,6 +7,7 @@ import com.betterlanbroadcasterx.core.platform.BlbxLogger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
@@ -78,7 +79,9 @@ final class LanWorldScreen extends Screen {
             addOptions(layout, content);
         }
         if (problem != null) {
-            content.addChild(line(problem.copy().withStyle(ChatFormatting.RED)));
+            content.addChild(new MultiLineTextWidget(problem.copy().withStyle(ChatFormatting.RED), font)
+                    .setMaxWidth(WIDTH)
+                    .setCentered(true));
         }
 
         LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));

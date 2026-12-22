@@ -5,7 +5,7 @@
   "betterlanbroadcasterx.lan.announce": "Deze wereld aankondigen",
   "betterlanbroadcasterx.lan.announce.tooltip": "Als dit uitstaat, verschijnt je wereld niet in het scherm Samen spelen. Vrienden kunnen nog steeds meedoen met je IP-adres en de poort.",
   "betterlanbroadcasterx.lan.text": "Tekst in de lijst",
-  "betterlanbroadcasterx.lan.placeholders": "Je kunt gebruiken: %s",
+  "betterlanbroadcasterx.lan.placeholders": "Bruikbaar: %s",
   "betterlanbroadcasterx.lan.preview": "Voorbeeld: %s",
   "betterlanbroadcasterx.lan.network": "Netwerk",
   "betterlanbroadcasterx.lan.network.tooltip": "Automatisch kondigt je wereld aan op alle netwerken, ook op VPN's zoals Radmin VPN.",
