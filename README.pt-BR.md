@@ -146,13 +146,14 @@ Os comandos são para servidores. Um mundo aberto para LAN é configurado no men
 
 - Funciona na rede local, ou em uma VPN que se comporte como uma. Ele não divulga o seu servidor na internet.
 - Somente Minecraft: Java Edition. Servidores que precisam de Java 8 ou 11 não são suportados.
+- Para aparecer para quem joga com Forge ou NeoForge, o servidor precisa aceitar conexões em qualquer endereço, o que já é o padrão: `server-ip` vazio, ou `0.0.0.0` no proxy.
 - O suporte ao Folia é experimental: ainda não houve testes longos de carga. O PlaceholderAPI no Folia não foi testado.
 - O MOTD vai para a rede toda, então placeholders do PlaceholderAPI que dependem de um jogador ficam sem valor.
 - As métricas anônimas do [bStats](https://bstats.org) podem ser desligadas com `metrics-enabled: false`. O Sponge também precisa permitir em `config/sponge/metrics.conf`. Fabric e NeoForge não enviam nada.
 
 ## Como funciona
 
-O BLBX envia um pequeno pacote UDP multicast para `224.0.2.60:4445` a cada 1500 ms. O TTL é 1, então ele não sai da rede local. No NeoForge, os mundos abertos para LAN também são anunciados em `[ff75:230::60]:4445`, onde o jogo com NeoForge escuta. O conteúdo é:
+A cada 1500 ms, o BLBX envia um pequeno pacote UDP multicast para `224.0.2.60:4445`, onde o Minecraft escuta, e para `[ff75:230::60]:4445`, onde os jogos com Forge e NeoForge escutam. O TTL é 1, então os pacotes não saem da rede local. O conteúdo é:
 
 ```text
 [MOTD]<motd>[/MOTD][AD]<port>[/AD]

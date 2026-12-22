@@ -146,13 +146,14 @@ Fabric 和 NeoForge 的文件既可用于专用服务器，也可用于你自己
 
 - 适用于局域网，或行为类似局域网的 VPN。它不会在互联网上公开你的服务器。
 - 仅支持 Minecraft Java 版。不支持需要 Java 8 或 11 的服务器。
+- 要让使用 Forge 或 NeoForge 的玩家看到服务器，服务器必须在所有地址上接受连接，这也是默认设置：`server-ip` 留空，或代理端使用 `0.0.0.0`。
 - 对 Folia 的支持是实验性的：尚未进行长时间的负载测试。Folia 上的 PlaceholderAPI 未经测试。
 - MOTD 会发送给整个网络，因此需要玩家信息的 PlaceholderAPI 占位符没有值。
 - 匿名 [bStats](https://bstats.org) 统计可通过 `metrics-enabled: false` 关闭。Sponge 还需要在 `config/sponge/metrics.conf` 中允许。Fabric 和 NeoForge 不发送任何数据。
 
 ## 工作原理
 
-BLBX 每 1500 毫秒向 `224.0.2.60:4445` 发送一个小型 UDP 组播数据包。TTL 为 1，因此不会离开局域网。在 NeoForge 上，对局域网开放的世界还会广播到 `[ff75:230::60]:4445`，即 NeoForge 游戏监听的地址。内容格式为：
+BLBX 每 1500 毫秒发送一个小型 UDP 组播数据包，目标是 Minecraft 监听的 `224.0.2.60:4445`，以及 Forge 和 NeoForge 游戏监听的 `[ff75:230::60]:4445`。TTL 为 1，因此数据包不会离开局域网。内容格式为：
 
 ```text
 [MOTD]<motd>[/MOTD][AD]<port>[/AD]

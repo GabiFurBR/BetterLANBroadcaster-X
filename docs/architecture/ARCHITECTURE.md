@@ -1,6 +1,6 @@
 # Arquitetura do BetterLANBroadcasterX (BLBX 2.3)
 
-Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.4.0; no Fabric e NeoForge, 2.4.1)**, estruturada em **7 módulos Gradle** (`blbx-core` + 6 adaptadores de plataforma) que produzem **6 artefatos distributáveis**. Todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) usa um único JAR.
+Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.4.2)**, estruturada em **7 módulos Gradle** (`blbx-core` + 6 adaptadores de plataforma) que produzem **6 artefatos distributáveis**. Todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) usa um único JAR.
 
 ---
 
@@ -8,7 +8,7 @@ Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.4.0; no
 
 ```text
 BetterLANBroadcasterX/
-├── build.gradle.kts                  # Convenções globais, versão 2.4.0 (mods: 2.4.1), Java 17 nos plugins e 25 nos mods, builds reproduzíveis, JUnit 5
+├── build.gradle.kts                  # Convenções globais, versão 2.4.2, Java 17 nos plugins e 25 nos mods, builds reproduzíveis, JUnit 5
 ├── settings.gradle.kts               # 7 submódulos: core, bukkit, velocity, bungeecord, sponge, fabric, neoforge
 ├── .github/workflows/ci.yml          # CI: build com Java 25, testes dos plugins em Java 17 e 21, verificadores de artefatos e upload de JARs
 ├── gradle/
@@ -66,13 +66,13 @@ BetterLANBroadcasterX/
 
 | Módulo | Depende de | Artefato final |
 | :--- | :--- | :--- |
-| `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.4.0.jar` (biblioteca interna) |
-| `blbx-platform-bukkit` | `blbx-core`, `bstats-bukkit:3.2.1`, `paper-api:1.20.4-R0.1-SNAPSHOT` e `placeholderapi:2.11.6` (`compileOnly`) | `BetterLANBroadcasterX-2.4.0.jar` |
-| `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.4.0.jar` |
-| `blbx-platform-bungeecord` | `blbx-core`, `bstats-bungeecord:3.2.1`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.4.0.jar` |
-| `blbx-platform-sponge` | `blbx-core`, `bstats-sponge:3.2.1`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.4.0.jar` |
-| `blbx-platform-fabric` | `blbx-core`, `blbx-modded-common`, Minecraft `26.1.2`, Fabric API | `BetterLANBroadcasterX-Fabric-2.4.1.jar` |
-| `blbx-platform-neoforge` | `blbx-core`, `blbx-modded-common`, NeoForge `26.1.2.130` | `BetterLANBroadcasterX-NeoForge-2.4.1.jar` |
+| `blbx-core` | `dev.dejvokep:boosted-yaml:1.3.8` | `blbx-core-2.4.2.jar` (biblioteca interna) |
+| `blbx-platform-bukkit` | `blbx-core`, `bstats-bukkit:3.2.1`, `paper-api:1.20.4-R0.1-SNAPSHOT` e `placeholderapi:2.11.6` (`compileOnly`) | `BetterLANBroadcasterX-2.4.2.jar` |
+| `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.4.2.jar` |
+| `blbx-platform-bungeecord` | `blbx-core`, `bstats-bungeecord:3.2.1`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.4.2.jar` |
+| `blbx-platform-sponge` | `blbx-core`, `bstats-sponge:3.2.1`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.4.2.jar` |
+| `blbx-platform-fabric` | `blbx-core`, `blbx-modded-common`, Minecraft `26.1.2`, Fabric API | `BetterLANBroadcasterX-Fabric-2.4.2.jar` |
+| `blbx-platform-neoforge` | `blbx-core`, `blbx-modded-common`, NeoForge `26.1.2.130` | `BetterLANBroadcasterX-NeoForge-2.4.2.jar` |
 
 Todos os 6 artefatos distributáveis relocam `dev.dejvokep.boostedyaml` → `com.betterlanbroadcasterx.libs.boostedyaml`, removem assinaturas e `META-INF/maven/**` + `META-INF/versions/*/module-info.class`, e são auditados automaticamente durante `./gradlew check`.
 
@@ -93,7 +93,7 @@ Na versão **2.1**, o módulo `:blbx-platform-paper` foi consolidado em `:blbx-p
    - Em servidores Bukkit/Spigot/CraftBukkit, nenhuma classe de `compat/paper` é carregada pela JVM; o plugin usa `BukkitMainThreadScheduler`, `LegacyBukkitMenuRenderer`, `LegacyBukkitChatListener`, `BukkitMessageDispatcher.legacy()` e `LegacyColorFormatter`.
    - Em servidores Paper/Purpur, o plugin ativa automaticamente `PaperAdventureMenuRenderer` (24-bit RGB), `PaperAsyncChatListener` (`AsyncChatEvent`), `PaperAdventureMessageDispatcher` e `PaperMiniMessageBridge`.
 4. **Verificação automática de constant pool em build (`VerifyBukkitArtifactTask`):**
-   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.4.0.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
+   - Inspeciona todos os `.class` fora de `com/betterlanbroadcasterx/bukkit/compat/paper/` dentro de `BetterLANBroadcasterX-2.4.2.jar` e falha o build se qualquer entrada UTF-8 do constant pool referenciar `io/papermc/`, `com/destroystokyo/`, `net/kyori/` ou `org/purpurmc/`.
 
 ---
 
@@ -113,9 +113,11 @@ Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado:
 
 ## 5. Confiabilidade de Rede, Concorrência e Persistência (`blbx-core`)
 
-1. **Protocolo imutável (`LanPacketCodec`):** `224.0.2.60:4445`, TTL `1`, UTF-8 estrito, `[MOTD]<motd>[/MOTD][AD]<port>[/AD]`, sanitização contra injeção de marcadores/controle e truncamento seguro por code point até 1400 bytes.
+1. **Protocolo imutável (`LanPacketCodec`):** `224.0.2.60:4445`, TTL `1`, UTF-8 estrito, `[MOTD]<motd>[/MOTD][AD]<port>[/AD]`, sanitização contra injeção de marcadores/controle e truncamento seguro por code point até 1400 bytes. O mesmo pacote vai para `[ff75:230::60]:4445`, onde escutam os jogos com NeoForge e com Forge no Minecraft 1.18 ou mais novo.
 2. **Motor Multicast (`LanBroadcastEngine` + `NioDatagramMulticastTransport`):**
    - `DatagramChannel.open(StandardProtocolFamily.INET)` com `SO_REUSEADDR`, `IP_MULTICAST_TTL` e `IP_MULTICAST_IF` sem DNS lookup.
+   - **IPv6:** cada interface ganha um segundo canal (`StandardProtocolFamily.INET6`) quando ela e a JVM têm IPv6. Ele nunca conta como falha: o `SendResult` e o `/blb doctor` olham só o IPv4.
+   - O jogo se conecta ao endereço de origem do pacote. Por isso o IPv6 só é usado quando `ServerStatusProvider.acceptsIpv6()` diz que o servidor aceita conexões em qualquer endereço (`server-ip` vazio, ou `0.0.0.0` no proxy). O motor pergunta isso ao iniciar e no `/blb reload`.
    - Se a inicialização falhar após `transport.open(...)`, o transporte recém-aberto é fechado imediatamente no bloco de erro, evitando vazamento de sockets.
    - `reconfigure()` reabre automaticamente o transporte se a configuração de rede mudar **ou** se `transport.activeInterfaces()` estiver vazio (auto-recuperação no `/blb reload`).
    - Ciclos repetidos de `start()` / `stop()` cancelam tarefas anteriores, limpam cache de payload, fecham todos os canais e reiniciam o throttle de recuperação.
@@ -133,7 +135,7 @@ Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado:
 - `core/diagnostics/LanDoctor` decide os achados a partir da configuração, do status do motor e das interfaces. Não conhece APIs de plataforma.
 - `LanProbe` isola a rede: `JvmLanProbe` escuta o grupo `224.0.2.60:4445` em cada interface ativa, sem enviar nada, e testa a porta anunciada em todas as interfaces ao mesmo tempo. Tudo é NIO não bloqueante, com limite de tempo e cancelamento quando o motor entra em `SHUTDOWN`.
 - `DefaultBlbxAdminService.runDoctor()` roda em uma thread própria (`BLBX-Doctor`), uma verificação por vez. **Nunca** use o `asyncExecutor`: é a mesma thread que envia os anúncios, e esperar nela calaria justamente o que está sendo verificado.
-- Uma segunda origem com o mesmo IP da máquina e a mesma porta anunciada indica outro anunciante: o BLBX usa uma única porta UDP por interface.
+- Uma segunda origem com o mesmo IP da máquina e a mesma porta anunciada indica outro anunciante: o BLBX usa uma única porta UDP IPv4 por interface. O grupo IPv6 não é verificado.
 
 ---
 
@@ -143,7 +145,7 @@ No jogo não há servidor dedicado: o BLBX assume o anúncio que o Minecraft já
 
 1. **Quem anuncia (`LanServerPingerMixin` + `LanWorldAnnouncer`):** a thread de anúncio do Minecraft continua rodando e pergunta ao BLBX antes de cada pacote. Se o BLBX estiver anunciando, o pacote do jogo não sai; se não conseguir (arquivo com erro, nenhuma rede), o do jogo sai como sempre. Assim o mundo nunca aparece em dobro nem some por causa do BLBX.
 2. **Motor:** é o mesmo `LanBroadcastEngine` dos servidores, com as opções de `config/betterlanbroadcasterx/lan-world.yml`. O `YamlConfigStore` recebe os padrões desse arquivo e só grava as chaves que existem nele.
-3. **Grupo IPv6:** o NeoForge troca o grupo de descoberta do jogo por `ff75:230::60`. O BLBX lê o grupo no próprio pacote do jogo e, se for IPv6, o `NioDatagramMulticastTransport` anuncia nele e também em `224.0.2.60`.
+3. **Grupo IPv6:** igual aos servidores. O Minecraft abre o mundo em todos os endereços, então o BLBX anuncia sempre em `224.0.2.60` e em `ff75:230::60`, no Fabric e no NeoForge.
 4. **Botão:** cada versão do Minecraft tem o seu menu, e cada menu tem o seu mixin. O `LanWorldMixinPlugin` deixa de fora os que não existem na versão em uso.
 
    | Minecraft | Menu | Mixin |
