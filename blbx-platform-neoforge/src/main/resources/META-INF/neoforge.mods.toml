@@ -8,18 +8,21 @@ displayName = "BetterLANBroadcasterX"
 displayURL = "https://modrinth.com/plugin/betterlanbroadcaster-x"
 authors = "GabiFurBR"
 credits = "Based on BetterLANBroadcaster by myxxr"
-description = "Shows your dedicated server in the Multiplayer screen of every player on the same LAN."
+description = "Shows your dedicated server, or the world you open to LAN, in the Multiplayer screen of every player on the same LAN."
+
+[[mixins]]
+config = "betterlanbroadcasterx.mixins.json"
 
 [[dependencies.betterlanbroadcasterx]]
 modId = "neoforge"
 type = "required"
 versionRange = "[26.1,)"
 ordering = "NONE"
-side = "SERVER"
+side = "BOTH"
 
 [[dependencies.betterlanbroadcasterx]]
 modId = "minecraft"
 type = "required"
 versionRange = "[26.1,)"
 ordering = "NONE"
-side = "SERVER"
+side = "BOTH"

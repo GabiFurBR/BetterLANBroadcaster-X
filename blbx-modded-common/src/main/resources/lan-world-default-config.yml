@@ -1,0 +1,36 @@
+# ============================================================
+# BetterLANBroadcasterX (BLBX) - Worlds opened to LAN
+# ============================================================
+# The first three options can also be changed in the game: open the LAN menu and click "LAN announcement (BLBX)".
+# Dedicated servers do not use this file. They use config.yml.
+
+# Show your world in the Multiplayer screen of players on the same network.
+# When false, they can still join by typing your IP address and port.
+broadcast-enabled: true
+
+# Text shown in the Multiplayer screen.
+# Supports {player}, {world}, {online}, {max}, {version}, {server}, and legacy & color codes.
+motd: "{player} - {world}"
+
+# Network adapter used to announce your world.
+# auto = use every eligible IPv4 multicast-capable adapter.
+# You may also specify an adapter name, display name, or IPv4 address.
+network-interface: auto
+
+# Adapters excluded from automatic selection.
+# Entries may match adapter name, display name, or any assigned IPv4 address.
+network-interface-exclude: []
+
+# Interval between LAN multicast packets, in milliseconds (50 .. 86400000).
+# 1500 ms matches Minecraft's own announcements.
+broadcast-delay-ms: 1500
+
+# Enable diagnostic logging (rate-limited).
+debug: false
+
+# ============================================================
+# Minecraft LAN Discovery Protocol (keep defaults for vanilla compatibility)
+# ============================================================
+multicast-address: "224.0.2.60"
+multicast-port: 4445
+ttl: 1

@@ -1,0 +1,3 @@
+# Fewer options than config.yml.
+broadcast-enabled: true
+motd: "{player} - {world}"

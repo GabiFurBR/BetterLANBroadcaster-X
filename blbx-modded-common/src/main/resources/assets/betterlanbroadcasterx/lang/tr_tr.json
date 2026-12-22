@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "Yerel ağ duyurusu (BLBX)...",
+  "betterlanbroadcasterx.lan.button.tooltip": "Dünyanızın, arkadaşlarınızın Çok Oyunculu ekranında nasıl görüneceğini seçin.",
+  "betterlanbroadcasterx.lan.title": "Yerel ağ duyurusu (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Bu dünyayı duyur",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Kapalıyken dünyanız Çok Oyunculu ekranında görünmez. Arkadaşlarınız yine de IP adresiniz ve bağlantı noktasıyla katılabilir.",
+  "betterlanbroadcasterx.lan.text": "Listede görünen metin",
+  "betterlanbroadcasterx.lan.placeholders": "Kullanabilecekleriniz: %s",
+  "betterlanbroadcasterx.lan.preview": "Önizleme: %s",
+  "betterlanbroadcasterx.lan.network": "Ağ",
+  "betterlanbroadcasterx.lan.network.tooltip": "Otomatik seçenek, dünyanızı Radmin VPN gibi VPN'ler dahil tüm ağlarda duyurur.",
+  "betterlanbroadcasterx.lan.network.auto": "otomatik (tümü)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (bağlı değil)",
+  "betterlanbroadcasterx.lan.read_failed": "%s dosyasında hata var. Dosyayı düzeltin veya silin ve bu ekranı yeniden açın.",
+  "betterlanbroadcasterx.lan.save_failed": "Ayarlar kaydedilemedi. Oyun günlüğüne bakın."
+}

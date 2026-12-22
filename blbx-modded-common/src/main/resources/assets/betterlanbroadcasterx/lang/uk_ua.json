@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "Оголошення в LAN (BLBX)…",
+  "betterlanbroadcasterx.lan.button.tooltip": "Виберіть, який вигляд матиме ваш світ у друзів у меню «Грати в мережі».",
+  "betterlanbroadcasterx.lan.title": "Оголошення в LAN (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Оголошувати цей світ",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Якщо вимкнено, ваш світ не з'явиться в меню «Грати в мережі». Друзі все одно зможуть приєднатися за вашою IP-адресою та портом.",
+  "betterlanbroadcasterx.lan.text": "Текст у списку",
+  "betterlanbroadcasterx.lan.placeholders": "Можна використати: %s",
+  "betterlanbroadcasterx.lan.preview": "Попередній перегляд: %s",
+  "betterlanbroadcasterx.lan.network": "Мережа",
+  "betterlanbroadcasterx.lan.network.tooltip": "В автоматичному режимі світ оголошується в усіх мережах, зокрема у VPN, як-от Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "автоматично (усі)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (не під'єднана)",
+  "betterlanbroadcasterx.lan.read_failed": "Файл %s містить помилку. Виправте або видаліть його та відкрийте цей екран знову.",
+  "betterlanbroadcasterx.lan.save_failed": "Не вдалося зберегти налаштування. Подробиці в журналі гри."
+}

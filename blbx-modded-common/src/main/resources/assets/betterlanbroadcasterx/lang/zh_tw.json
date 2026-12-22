@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "區域網路廣播（BLBX）...",
+  "betterlanbroadcasterx.lan.button.tooltip": "設定你的世界在好友的多人遊戲畫面中的顯示方式。",
+  "betterlanbroadcasterx.lan.title": "區域網路廣播（BLBX）",
+  "betterlanbroadcasterx.lan.announce": "廣播此世界",
+  "betterlanbroadcasterx.lan.announce.tooltip": "關閉後，你的世界不會出現在多人遊戲畫面中。好友仍可透過你的 IP 位址和連接埠加入。",
+  "betterlanbroadcasterx.lan.text": "清單中顯示的文字",
+  "betterlanbroadcasterx.lan.placeholders": "可以使用：%s",
+  "betterlanbroadcasterx.lan.preview": "預覽：%s",
+  "betterlanbroadcasterx.lan.network": "網路",
+  "betterlanbroadcasterx.lan.network.tooltip": "自動模式會在所有網路上廣播你的世界，包括 Radmin VPN 等 VPN。",
+  "betterlanbroadcasterx.lan.network.auto": "自動（全部）",
+  "betterlanbroadcasterx.lan.network.missing": "%s（未連線）",
+  "betterlanbroadcasterx.lan.read_failed": "%s 有錯誤。請修正或刪除該檔案，然後重新開啟此畫面。",
+  "betterlanbroadcasterx.lan.save_failed": "無法儲存選項。請查看遊戲記錄。"
+}

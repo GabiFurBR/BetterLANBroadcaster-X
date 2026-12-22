@@ -18,7 +18,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -59,6 +61,7 @@ public final class YamlConfigStore implements ConfigStore {
     private final Path configFile;
     private final Executor asyncExecutor;
     private final String defaultConfigResource;
+    private final BroadcastConfig defaults;
     private final ReentrantLock ioLock = new ReentrantLock();
 
     public YamlConfigStore(Path configFile) {
@@ -74,12 +77,28 @@ public final class YamlConfigStore implements ConfigStore {
     }
 
     public YamlConfigStore(Path configFile, Executor asyncExecutor, String defaultConfigResource) {
+        this(configFile, asyncExecutor, defaultConfigResource, BroadcastConfig.defaults());
+    }
+
+    /**
+     * For files that offer fewer options than {@code config.yml}. Options the bundled template does not have are
+     * never added to the file.
+     *
+     * @param defaults values of the options missing from the file
+     */
+    public YamlConfigStore(
+            Path configFile,
+            Executor asyncExecutor,
+            String defaultConfigResource,
+            BroadcastConfig defaults
+    ) {
         this.configFile = Objects.requireNonNull(configFile, "configFile must not be null");
         this.asyncExecutor = Objects.requireNonNull(asyncExecutor, "asyncExecutor must not be null");
         if (defaultConfigResource == null || defaultConfigResource.isBlank()) {
             throw new IllegalArgumentException("defaultConfigResource must not be null or blank.");
         }
         this.defaultConfigResource = defaultConfigResource;
+        this.defaults = Objects.requireNonNull(defaults, "defaults must not be null");
     }
 
     public Path configFile() {
@@ -112,11 +131,10 @@ public final class YamlConfigStore implements ConfigStore {
 
         ioLock.lock();
         try {
-            YamlDocument document = Files.exists(configFile)
-                    ? parseExistingFile()
-                    : parseBundledTemplate();
+            YamlDocument template = parseBundledTemplate();
+            YamlDocument document = Files.exists(configFile) ? parseExistingFile() : template;
 
-            applyConfigToDocument(document, config);
+            applyConfigToDocument(document, template, config);
             writeBytesAtomically(document.dump().getBytes(StandardCharsets.UTF_8));
         } finally {
             ioLock.unlock();
@@ -172,8 +190,6 @@ public final class YamlConfigStore implements ConfigStore {
     }
 
     private BroadcastConfig extractValidatedConfig(YamlDocument document) {
-        BroadcastConfig defaults = BroadcastConfig.defaults();
-
         boolean broadcastEnabled = readBoolean(document, KEY_BROADCAST_ENABLED, defaults.broadcastEnabled());
         long broadcastIntervalMs = readLong(document, KEY_BROADCAST_DELAY_MS, defaults.broadcastIntervalMs());
         int serverPort = readServerPort(document, KEY_BROADCAST_PORT, defaults.serverPort());
@@ -205,20 +221,26 @@ public final class YamlConfigStore implements ConfigStore {
         );
     }
 
-    private static void applyConfigToDocument(YamlDocument document, BroadcastConfig config) {
-        document.set(KEY_LANGUAGE, config.language());
-        document.set(KEY_DEBUG, config.debug());
-        document.set(KEY_METRICS_ENABLED, config.metricsEnabled());
-        document.set(KEY_UPDATE_CHECK, config.updateCheck());
-        document.set(KEY_BROADCAST_ENABLED, config.broadcastEnabled());
-        document.set(KEY_BROADCAST_DELAY_MS, config.broadcastIntervalMs());
-        document.set(KEY_BROADCAST_PORT, config.serverPort());
-        document.set(KEY_NETWORK_INTERFACE, config.networkInterface());
-        document.set(KEY_NETWORK_INTERFACE_EXCLUDE, new ArrayList<>(config.networkInterfaceExcludes()));
-        document.set(KEY_MOTD, config.motd());
-        document.set(KEY_MULTICAST_ADDRESS, config.multicastAddress());
-        document.set(KEY_MULTICAST_PORT, config.multicastPort());
-        document.set(KEY_TTL, config.ttl());
+    private static void applyConfigToDocument(YamlDocument document, YamlDocument template, BroadcastConfig config) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put(KEY_LANGUAGE, config.language());
+        values.put(KEY_DEBUG, config.debug());
+        values.put(KEY_METRICS_ENABLED, config.metricsEnabled());
+        values.put(KEY_UPDATE_CHECK, config.updateCheck());
+        values.put(KEY_BROADCAST_ENABLED, config.broadcastEnabled());
+        values.put(KEY_BROADCAST_DELAY_MS, config.broadcastIntervalMs());
+        values.put(KEY_BROADCAST_PORT, config.serverPort());
+        values.put(KEY_NETWORK_INTERFACE, config.networkInterface());
+        values.put(KEY_NETWORK_INTERFACE_EXCLUDE, new ArrayList<>(config.networkInterfaceExcludes()));
+        values.put(KEY_MOTD, config.motd());
+        values.put(KEY_MULTICAST_ADDRESS, config.multicastAddress());
+        values.put(KEY_MULTICAST_PORT, config.multicastPort());
+        values.put(KEY_TTL, config.ttl());
+        values.forEach((key, value) -> {
+            if (template.contains(key) || document.contains(key)) {
+                document.set(key, value);
+            }
+        });
     }
 
     private void writeDefaultResourceAtomically() throws IOException {

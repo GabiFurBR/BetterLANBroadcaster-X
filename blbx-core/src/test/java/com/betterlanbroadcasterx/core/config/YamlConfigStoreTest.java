@@ -187,6 +187,34 @@ class YamlConfigStoreTest {
         assertEquals(partialYaml, Files.readString(configFile, StandardCharsets.UTF_8));
     }
 
+    @Test
+    @DisplayName("Never adds options the bundled template does not have, and uses the given defaults for missing ones")
+    void supportsTemplatesWithFewerOptions() throws IOException {
+        Path configFile = tempDir.resolve("reduced.yml");
+        BroadcastConfig defaults = BroadcastConfig.builder().motd("{player} - {world}").build();
+        YamlConfigStore store = new YamlConfigStore(configFile, Runnable::run, "/reduced-config.yml", defaults);
+
+        store.save(store.load().toBuilder().broadcastEnabled(false).motd("Hi").ttl(5).build());
+
+        assertEquals("""
+                # Fewer options than config.yml.
+                broadcast-enabled: false
+                motd: Hi
+                """, Files.readString(configFile, StandardCharsets.UTF_8).replace("\r\n", "\n"));
+
+        String special = "&a{player}: \"x\" #1 ' %";
+        store.save(defaults.toBuilder().motd(special).build());
+        assertEquals(special, store.load().motd());
+
+        Files.writeString(configFile, "broadcast-enabled: true\nttl: 3\n", StandardCharsets.UTF_8);
+        BroadcastConfig partial = store.load();
+        assertEquals("{player} - {world}", partial.motd());
+        assertEquals(3, partial.ttl());
+
+        store.save(partial);
+        assertEquals(3, store.load().ttl(), "An option added by hand must survive a save.");
+    }
+
     private static long countRegularFiles(Path directory) throws IOException {
         try (Stream<Path> stream = Files.list(directory)) {
             return stream.filter(Files::isRegularFile).count();

@@ -3,7 +3,7 @@
   "id": "betterlanbroadcasterx",
   "version": "${version}",
   "name": "BetterLANBroadcasterX",
-  "description": "Shows your dedicated server in the Multiplayer screen of every player on the same LAN.",
+  "description": "Shows your dedicated server, or the world you open to LAN, in the Multiplayer screen of every player on the same LAN.",
   "authors": ["GabiFurBR"],
   "contributors": ["myxxr"],
   "contact": {
@@ -12,10 +12,17 @@
     "issues": "https://github.com/GabiFurBR/BetterLANBroadcaster-X/issues"
   },
   "license": "GPL-3.0-or-later",
-  "environment": "server",
+  "environment": "*",
   "entrypoints": {
+    "client": ["com.betterlanbroadcasterx.fabric.BetterLANBroadcasterXFabricClient"],
     "server": ["com.betterlanbroadcasterx.fabric.BetterLANBroadcasterXFabric"]
   },
+  "mixins": [
+    {
+      "config": "betterlanbroadcasterx.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "fabricloader": ">=0.18.0",
     "fabric-api": "*",

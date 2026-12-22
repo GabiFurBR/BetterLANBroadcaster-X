@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "Ogłaszanie w sieci LAN (BLBX)…",
+  "betterlanbroadcasterx.lan.button.tooltip": "Wybierz, jak twój świat będzie wyglądał na liście gier u twoich znajomych.",
+  "betterlanbroadcasterx.lan.title": "Ogłaszanie w sieci LAN (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Ogłaszaj ten świat",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Gdy wyłączone, twój świat nie pojawia się w trybie wieloosobowym. Znajomi nadal mogą dołączyć, podając twój adres IP i port.",
+  "betterlanbroadcasterx.lan.text": "Tekst widoczny na liście",
+  "betterlanbroadcasterx.lan.placeholders": "Możesz użyć: %s",
+  "betterlanbroadcasterx.lan.preview": "Podgląd: %s",
+  "betterlanbroadcasterx.lan.network": "Sieć",
+  "betterlanbroadcasterx.lan.network.tooltip": "W trybie automatycznym twój świat jest ogłaszany we wszystkich sieciach, także w sieciach VPN, takich jak Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "automatycznie (wszystkie)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (niepołączona)",
+  "betterlanbroadcasterx.lan.read_failed": "Plik %s zawiera błąd. Popraw go lub usuń i otwórz ten ekran ponownie.",
+  "betterlanbroadcasterx.lan.save_failed": "Nie udało się zapisać ustawień. Sprawdź dziennik gry."
+}

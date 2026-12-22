@@ -73,13 +73,20 @@ abstract class VerifyModArtifactTask : DefaultTask() {
             for (required in listOf(
                 "com/betterlanbroadcasterx/libs/boostedyaml/YamlDocument.class",
                 "com/betterlanbroadcasterx/modded/ModLifecycle.class",
+                "com/betterlanbroadcasterx/modded/LanWorldClient.class",
                 "com/betterlanbroadcasterx/neoforge/BetterLANBroadcasterXNeoForge.class",
+                "com/betterlanbroadcasterx/neoforge/BetterLANBroadcasterXNeoForgeClient.class",
+                "betterlanbroadcasterx.mixins.json",
+                "lan-world-default-config.yml",
                 "modded-default-config.yml"
             )) {
                 require(required in names) { "Missing $required in ${jarFile.name}" }
             }
             require(names.count { it.startsWith("languages/") && it.endsWith(".yml") } == 18) {
                 "Expected 18 bundled language catalogs in ${jarFile.name}"
+            }
+            require(names.count { it.startsWith("assets/betterlanbroadcasterx/lang/") && it.endsWith(".json") } == 18) {
+                "Expected 18 in-game translations in ${jarFile.name}"
             }
             val descriptor = zip.getInputStream(zip.getEntry("META-INF/neoforge.mods.toml")).bufferedReader().readText()
             require(expectedVersion.get() in descriptor) {

@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "LAN-aankondiging (BLBX)...",
+  "betterlanbroadcasterx.lan.button.tooltip": "Kies hoe je wereld bij je vrienden verschijnt in het scherm Samen spelen.",
+  "betterlanbroadcasterx.lan.title": "LAN-aankondiging (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Deze wereld aankondigen",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Als dit uitstaat, verschijnt je wereld niet in het scherm Samen spelen. Vrienden kunnen nog steeds meedoen met je IP-adres en de poort.",
+  "betterlanbroadcasterx.lan.text": "Tekst in de lijst",
+  "betterlanbroadcasterx.lan.placeholders": "Je kunt gebruiken: %s",
+  "betterlanbroadcasterx.lan.preview": "Voorbeeld: %s",
+  "betterlanbroadcasterx.lan.network": "Netwerk",
+  "betterlanbroadcasterx.lan.network.tooltip": "Automatisch kondigt je wereld aan op alle netwerken, ook op VPN's zoals Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "automatisch (alle)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (niet verbonden)",
+  "betterlanbroadcasterx.lan.read_failed": "%s bevat een fout. Herstel of verwijder het bestand en open dit scherm opnieuw.",
+  "betterlanbroadcasterx.lan.save_failed": "De opties konden niet worden opgeslagen. Bekijk het logboek van het spel."
+}

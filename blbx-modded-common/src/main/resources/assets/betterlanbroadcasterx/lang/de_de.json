@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "LAN-Ankündigung (BLBX) …",
+  "betterlanbroadcasterx.lan.button.tooltip": "Lege fest, wie deine Welt im Mehrspielermodus deiner Freunde angezeigt wird.",
+  "betterlanbroadcasterx.lan.title": "LAN-Ankündigung (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Diese Welt ankündigen",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Wenn ausgeschaltet, erscheint deine Welt nicht im Mehrspielermodus. Freunde können weiterhin mit deiner IP-Adresse und dem Port beitreten.",
+  "betterlanbroadcasterx.lan.text": "Text in der Liste",
+  "betterlanbroadcasterx.lan.placeholders": "Du kannst verwenden: %s",
+  "betterlanbroadcasterx.lan.preview": "Vorschau: %s",
+  "betterlanbroadcasterx.lan.network": "Netzwerk",
+  "betterlanbroadcasterx.lan.network.tooltip": "Automatisch wird deine Welt in allen Netzwerken angekündigt, auch in VPNs wie Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "automatisch (alle)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (nicht verbunden)",
+  "betterlanbroadcasterx.lan.read_failed": "%s enthält einen Fehler. Korrigiere oder lösche die Datei und öffne dieses Menü erneut.",
+  "betterlanbroadcasterx.lan.save_failed": "Die Optionen konnten nicht gespeichert werden. Details stehen im Spielprotokoll."
+}

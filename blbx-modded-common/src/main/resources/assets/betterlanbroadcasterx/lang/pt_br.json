@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "Anúncio na LAN (BLBX)...",
+  "betterlanbroadcasterx.lan.button.tooltip": "Escolha como o seu mundo aparece na tela Multijogador dos seus amigos.",
+  "betterlanbroadcasterx.lan.title": "Anúncio na LAN (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Anunciar este mundo",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Desligado, o seu mundo não aparece na tela Multijogador. Seus amigos ainda podem entrar com o seu IP e a porta.",
+  "betterlanbroadcasterx.lan.text": "Texto que aparece na lista",
+  "betterlanbroadcasterx.lan.placeholders": "Você pode usar: %s",
+  "betterlanbroadcasterx.lan.preview": "Prévia: %s",
+  "betterlanbroadcasterx.lan.network": "Rede",
+  "betterlanbroadcasterx.lan.network.tooltip": "No automático, o seu mundo é anunciado em todas as redes, inclusive em VPNs como a Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "automática (todas)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (não conectada)",
+  "betterlanbroadcasterx.lan.read_failed": "%s tem um erro. Corrija ou apague o arquivo e abra esta tela de novo.",
+  "betterlanbroadcasterx.lan.save_failed": "Não foi possível salvar as opções. Veja o log do jogo."
+}

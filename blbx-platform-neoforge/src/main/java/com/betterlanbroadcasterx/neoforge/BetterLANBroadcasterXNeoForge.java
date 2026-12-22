@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
- * NeoForge entry point. Only loaded on dedicated servers.
+ * NeoForge entry point of dedicated servers.
  */
 @Mod(value = BetterLANBroadcasterXNeoForge.MOD_ID, dist = Dist.DEDICATED_SERVER)
 public final class BetterLANBroadcasterXNeoForge {
@@ -23,12 +23,7 @@ public final class BetterLANBroadcasterXNeoForge {
     static final String MOD_ID = "betterlanbroadcasterx";
 
     public BetterLANBroadcasterXNeoForge(ModContainer container) {
-        ModLifecycle lifecycle = new ModLifecycle(new ModPlatform(
-                "NeoForge",
-                "neoforge",
-                FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
-                container.getModInfo().getVersion().toString()
-        ));
+        ModLifecycle lifecycle = new ModLifecycle(platform(container));
 
         IEventBus events = NeoForge.EVENT_BUS;
         events.addListener(RegisterCommandsEvent.class, event -> lifecycle.registerCommands(event.getDispatcher()));
@@ -44,5 +39,14 @@ public final class BetterLANBroadcasterXNeoForge {
                 lifecycle.onPlayerDisconnect(player);
             }
         });
+    }
+
+    static ModPlatform platform(ModContainer container) {
+        return new ModPlatform(
+                "NeoForge",
+                "neoforge",
+                FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
+                container.getModInfo().getVersion().toString()
+        );
     }
 }

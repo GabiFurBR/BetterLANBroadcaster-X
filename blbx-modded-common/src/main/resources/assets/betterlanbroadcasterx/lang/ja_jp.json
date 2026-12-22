@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "LANでの表示 (BLBX)…",
+  "betterlanbroadcasterx.lan.button.tooltip": "フレンドのマルチプレイ画面に、このワールドをどう表示するかを設定します。",
+  "betterlanbroadcasterx.lan.title": "LANでの表示 (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "このワールドを表示",
+  "betterlanbroadcasterx.lan.announce.tooltip": "オフにすると、このワールドはマルチプレイ画面に表示されません。フレンドは、あなたのIPアドレスとポートを入力すれば参加できます。",
+  "betterlanbroadcasterx.lan.text": "一覧に表示するテキスト",
+  "betterlanbroadcasterx.lan.placeholders": "使用できるもの: %s",
+  "betterlanbroadcasterx.lan.preview": "プレビュー: %s",
+  "betterlanbroadcasterx.lan.network": "ネットワーク",
+  "betterlanbroadcasterx.lan.network.tooltip": "自動の場合、Radmin VPNなどのVPNを含むすべてのネットワークに表示します。",
+  "betterlanbroadcasterx.lan.network.auto": "自動 (すべて)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (未接続)",
+  "betterlanbroadcasterx.lan.read_failed": "%s にエラーがあります。ファイルを修正または削除して、この画面を開き直してください。",
+  "betterlanbroadcasterx.lan.save_failed": "設定を保存できませんでした。ゲームのログを確認してください。"
+}

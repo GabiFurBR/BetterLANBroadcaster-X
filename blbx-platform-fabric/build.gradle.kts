@@ -76,13 +76,20 @@ abstract class VerifyModArtifactTask : DefaultTask() {
             for (required in listOf(
                 "com/betterlanbroadcasterx/libs/boostedyaml/YamlDocument.class",
                 "com/betterlanbroadcasterx/modded/ModLifecycle.class",
+                "com/betterlanbroadcasterx/modded/LanWorldClient.class",
                 "com/betterlanbroadcasterx/fabric/BetterLANBroadcasterXFabric.class",
+                "com/betterlanbroadcasterx/fabric/BetterLANBroadcasterXFabricClient.class",
+                "betterlanbroadcasterx.mixins.json",
+                "lan-world-default-config.yml",
                 "modded-default-config.yml"
             )) {
                 require(required in names) { "Missing $required in ${jarFile.name}" }
             }
             require(names.count { it.startsWith("languages/") && it.endsWith(".yml") } == 18) {
                 "Expected 18 bundled language catalogs in ${jarFile.name}"
+            }
+            require(names.count { it.startsWith("assets/betterlanbroadcasterx/lang/") && it.endsWith(".json") } == 18) {
+                "Expected 18 in-game translations in ${jarFile.name}"
             }
             val descriptor = zip.getInputStream(zip.getEntry("fabric.mod.json")).bufferedReader().readText()
             require(expectedVersion.get() in descriptor) {

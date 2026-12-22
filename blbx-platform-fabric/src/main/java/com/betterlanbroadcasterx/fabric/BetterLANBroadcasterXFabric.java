@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Fabric entry point. Only loaded on dedicated servers.
+ * Fabric entry point of dedicated servers.
  */
 public final class BetterLANBroadcasterXFabric implements DedicatedServerModInitializer {
 
@@ -17,13 +17,7 @@ public final class BetterLANBroadcasterXFabric implements DedicatedServerModInit
 
     @Override
     public void onInitializeServer() {
-        FabricLoader loader = FabricLoader.getInstance();
-        ModLifecycle lifecycle = new ModLifecycle(new ModPlatform(
-                "Fabric",
-                "fabric",
-                loader.getConfigDir().resolve(MOD_ID),
-                loader.getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion().getFriendlyString()
-        ));
+        ModLifecycle lifecycle = new ModLifecycle(platform());
 
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, context, selection) -> lifecycle.registerCommands(dispatcher));
@@ -33,5 +27,15 @@ public final class BetterLANBroadcasterXFabric implements DedicatedServerModInit
                 (connection, sender, server) -> lifecycle.onPlayerJoin(connection.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (connection, server) -> lifecycle.onPlayerDisconnect(connection.getPlayer()));
+    }
+
+    static ModPlatform platform() {
+        FabricLoader loader = FabricLoader.getInstance();
+        return new ModPlatform(
+                "Fabric",
+                "fabric",
+                loader.getConfigDir().resolve(MOD_ID),
+                loader.getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion().getFriendlyString()
+        );
     }
 }

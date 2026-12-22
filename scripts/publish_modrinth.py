@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Publishes every BLBX JAR of the current version to Modrinth.
+"""Publishes every BLBX JAR that is not on Modrinth yet.
 
 Dry run (default, publishes nothing):  python scripts/publish_modrinth.py
 Publish:                               python scripts/publish_modrinth.py --publish
 
 Publishing needs the MODRINTH_TOKEN environment variable (scope: "Create versions").
-Platforms that already have this version on Modrinth are skipped, so it is safe to run again.
+Each platform uses the version of its own JAR. Platforms that already have that version on Modrinth are
+skipped, so it is safe to run again.
 """
 import argparse
 import json
 import os
-import re
 import sys
 import urllib.error
 import urllib.request
@@ -22,14 +22,17 @@ PROJECT_ID = "83iYpmV4"
 FABRIC_API = {"project_id": "P7dR8mSH", "dependency_type": "required"}
 ROOT = Path(__file__).resolve().parent.parent
 
-# module, JAR prefix, Modrinth loaders, oldest and newest Minecraft version (None = latest release), dependencies
+# The mods work in the game and on dedicated servers, and only one side needs them.
+MOD = {"environment": "client_or_server"}
+
+# module, JAR prefix, Modrinth loaders, oldest and newest Minecraft version (None = latest release), extra metadata
 ARTIFACTS = [
-    ("bukkit", "BetterLANBroadcasterX", ["bukkit", "spigot", "paper", "purpur", "folia"], "1.18", None, []),
-    ("velocity", "BetterLANBroadcasterX-Velocity", ["velocity"], "1.18", None, []),
-    ("bungeecord", "BetterLANBroadcasterX-Bungee", ["bungeecord", "waterfall"], "1.18", None, []),
-    ("sponge", "BetterLANBroadcasterX-Sponge", ["sponge"], "1.19.4", "1.21.10", []),  # built for SpongeAPI 10, tested on 1.21.10
-    ("fabric", "BetterLANBroadcasterX-Fabric", ["fabric"], "26.1", "26.4", [FABRIC_API]),
-    ("neoforge", "BetterLANBroadcasterX-NeoForge", ["neoforge"], "26.1", "26.4", []),
+    ("bukkit", "BetterLANBroadcasterX", ["bukkit", "spigot", "paper", "purpur", "folia"], "1.18", None, {}),
+    ("velocity", "BetterLANBroadcasterX-Velocity", ["velocity"], "1.18", None, {}),
+    ("bungeecord", "BetterLANBroadcasterX-Bungee", ["bungeecord", "waterfall"], "1.18", None, {}),
+    ("sponge", "BetterLANBroadcasterX-Sponge", ["sponge"], "1.19.4", "1.21.10", {}),  # built for SpongeAPI 10, tested on 1.21.10
+    ("fabric", "BetterLANBroadcasterX-Fabric", ["fabric"], "26.1", "26.4.1", {**MOD, "dependencies": [FABRIC_API]}),
+    ("neoforge", "BetterLANBroadcasterX-NeoForge", ["neoforge"], "26.1", "26.4.1", MOD),
 ]
 
 
@@ -42,6 +45,18 @@ def request(path, data=None, headers=None):
 def minecraft_releases():
     """Every Minecraft release, newest first."""
     return [v["version"] for v in request("/tag/game_version") if v["version_type"] == "release"]
+
+
+def built_jar(module, prefix):
+    """The JAR that users of this platform download, and its version."""
+    jars = {
+        jar: jar.stem.removeprefix(prefix + "-")
+        for jar in (ROOT / f"blbx-platform-{module}/build/libs").glob(prefix + "-*.jar")
+        if not jar.stem.endswith(("-thin", "-sources", "-javadoc"))
+    }
+    if len(jars) != 1:
+        sys.exit(f"Expected one {prefix} JAR but found {len(jars)}. Run a clean Gradle build first.")
+    return next(iter(jars.items()))
 
 
 def upload(metadata, jar, token):
@@ -69,28 +84,24 @@ def main():
     if args.publish and not token:
         sys.exit("MODRINTH_TOKEN is not set.")
 
-    version = re.search(r'version = "([^"]+)"', (ROOT / "build.gradle.kts").read_text("utf-8")).group(1)
-    changelog = (ROOT / f"docs/releases/CHANGELOG_{version}.md").read_text("utf-8")
     releases = minecraft_releases()
     published = {
-        loader
+        (item["version_number"], loader)
         for item in request(f"/project/{PROJECT_ID}/version")
-        if item["version_number"] == version
         for loader in item["loaders"]
     }
 
-    # Check every file first so a missing JAR never leaves a half-published release.
+    # Check every file first so a missing one never leaves a half-published release.
     jobs = []
-    for module, prefix, loaders, oldest, newest, dependencies in ARTIFACTS:
-        jar = ROOT / f"blbx-platform-{module}/build/libs/{prefix}-{version}.jar"
-        if not jar.is_file():
-            sys.exit(f"Missing {jar}. Run the Gradle build first.")
+    for module, prefix, loaders, oldest, newest, extra in ARTIFACTS:
+        jar, version = built_jar(module, prefix)
+        changelog = (ROOT / f"docs/releases/CHANGELOG_{version}.md").read_text("utf-8")
         first = releases.index(newest) if newest else 0
-        jobs.append((jar, loaders, releases[first : releases.index(oldest) + 1], dependencies))
+        jobs.append((jar, version, changelog, loaders, releases[first : releases.index(oldest) + 1], extra))
 
-    for jar, loaders, minecraft, dependencies in jobs:
+    for jar, version, changelog, loaders, minecraft, extra in jobs:
         label = f"{jar.name} [{', '.join(loaders)}] Minecraft {minecraft[-1]} - {minecraft[0]}"
-        if published.intersection(loaders):
+        if any((version, loader) in published for loader in loaders):
             print(f"SKIP     {label} (already on Modrinth)")
             continue
         if not args.publish:
@@ -104,10 +115,11 @@ def main():
             "version_type": "release",
             "loaders": loaders,
             "game_versions": minecraft,
-            "dependencies": dependencies,
+            "dependencies": [],
             "featured": False,
             "file_parts": ["file"],
             "primary_file": "file",
+            **extra,
         }
         try:
             result = upload(metadata, jar, token)

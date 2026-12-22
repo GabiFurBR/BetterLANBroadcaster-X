@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "LAN announcement (BLBX)...",
+  "betterlanbroadcasterx.lan.button.tooltip": "Choose how your world appears in the Multiplayer screen of your friends.",
+  "betterlanbroadcasterx.lan.title": "LAN announcement (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Announce this world",
+  "betterlanbroadcasterx.lan.announce.tooltip": "When off, your world does not appear in the Multiplayer screen. Friends can still join with your IP address and port.",
+  "betterlanbroadcasterx.lan.text": "Text shown in the list",
+  "betterlanbroadcasterx.lan.placeholders": "You can use: %s",
+  "betterlanbroadcasterx.lan.preview": "Preview: %s",
+  "betterlanbroadcasterx.lan.network": "Network",
+  "betterlanbroadcasterx.lan.network.tooltip": "Automatic announces your world on every network, including VPNs such as Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "automatic (all)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (not connected)",
+  "betterlanbroadcasterx.lan.read_failed": "%s has an error. Fix or delete the file and open this screen again.",
+  "betterlanbroadcasterx.lan.save_failed": "The options could not be saved. See the game log."
+}

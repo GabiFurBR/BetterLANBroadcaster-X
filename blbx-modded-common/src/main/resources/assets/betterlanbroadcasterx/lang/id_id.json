@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "Siaran LAN (BLBX)...",
+  "betterlanbroadcasterx.lan.button.tooltip": "Pilih tampilan duniamu di layar Multipemain milik teman-temanmu.",
+  "betterlanbroadcasterx.lan.title": "Siaran LAN (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "Siarkan dunia ini",
+  "betterlanbroadcasterx.lan.announce.tooltip": "Jika dimatikan, duniamu tidak muncul di layar Multipemain. Teman tetap bisa bergabung dengan alamat IP dan port milikmu.",
+  "betterlanbroadcasterx.lan.text": "Teks yang tampil di daftar",
+  "betterlanbroadcasterx.lan.placeholders": "Bisa digunakan: %s",
+  "betterlanbroadcasterx.lan.preview": "Pratinjau: %s",
+  "betterlanbroadcasterx.lan.network": "Jaringan",
+  "betterlanbroadcasterx.lan.network.tooltip": "Mode otomatis menyiarkan duniamu di semua jaringan, termasuk VPN seperti Radmin VPN.",
+  "betterlanbroadcasterx.lan.network.auto": "otomatis (semua)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (tidak terhubung)",
+  "betterlanbroadcasterx.lan.read_failed": "%s memiliki kesalahan. Perbaiki atau hapus berkasnya, lalu buka layar ini lagi.",
+  "betterlanbroadcasterx.lan.save_failed": "Opsi tidak dapat disimpan. Lihat log permainan."
+}

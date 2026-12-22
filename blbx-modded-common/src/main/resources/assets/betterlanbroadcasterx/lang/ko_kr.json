@@ -1,0 +1,16 @@
+{
+  "betterlanbroadcasterx.lan.button": "LAN 표시 (BLBX)...",
+  "betterlanbroadcasterx.lan.button.tooltip": "친구의 멀티플레이 화면에 이 세계가 어떻게 표시될지 설정합니다.",
+  "betterlanbroadcasterx.lan.title": "LAN 표시 (BLBX)",
+  "betterlanbroadcasterx.lan.announce": "이 세계 표시",
+  "betterlanbroadcasterx.lan.announce.tooltip": "끄면 이 세계가 멀티플레이 화면에 표시되지 않습니다. 친구는 내 IP 주소와 포트를 입력해 접속할 수 있습니다.",
+  "betterlanbroadcasterx.lan.text": "목록에 표시할 텍스트",
+  "betterlanbroadcasterx.lan.placeholders": "사용 가능: %s",
+  "betterlanbroadcasterx.lan.preview": "미리 보기: %s",
+  "betterlanbroadcasterx.lan.network": "네트워크",
+  "betterlanbroadcasterx.lan.network.tooltip": "자동으로 설정하면 Radmin VPN 같은 VPN을 포함한 모든 네트워크에 표시됩니다.",
+  "betterlanbroadcasterx.lan.network.auto": "자동 (전체)",
+  "betterlanbroadcasterx.lan.network.missing": "%s (연결 안 됨)",
+  "betterlanbroadcasterx.lan.read_failed": "%s 파일에 오류가 있습니다. 파일을 수정하거나 삭제한 뒤 이 화면을 다시 여세요.",
+  "betterlanbroadcasterx.lan.save_failed": "설정을 저장하지 못했습니다. 게임 로그를 확인하세요."
+}

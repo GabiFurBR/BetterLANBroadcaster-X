@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.betterlanbroadcasterx.modded.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LanServerPingerMixin",
+    "MultiplayerOptionsScreenMixin",
+    "ShareToLanScreenMixin",
+    "WorldOptionsScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
