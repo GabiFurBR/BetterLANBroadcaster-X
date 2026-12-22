@@ -12,6 +12,7 @@ Players who use Forge or NeoForge now see your server in the LAN list.
 - Nothing changes for other players, and nobody sees the server twice because of this.
 - For these players to see the server, it must accept connections on every address, which is the default: `server-ip` empty in `server.properties`, or `0.0.0.0` as the address of the proxy. With a fixed address they could not join, so BLBX does not announce to them.
 - The server's computer needs IPv6 turned on. Windows and most systems already have it, and your internet provider does not need to support it. If your start command has `-Djava.net.preferIPv4Stack=true`, remove it.
+- With Forge or NeoForge on Minecraft 1.21.3 or older, some players may see the server but fail to join, because the game loses part of the IPv6 address. [The wiki shows how to fix it](https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki/Troubleshooting#they-see-the-server-but-cannot-join) in the player's game.
 
 ## Updating from 2.4.0 or 2.4.1
 
