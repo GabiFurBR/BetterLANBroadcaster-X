@@ -15,7 +15,7 @@
 
 **BetterLANBroadcasterX (BLBX)** shows your Minecraft server in the **Multiplayer** screen of everyone on the same local network. Players do not type an address and do not install anything.
 
-It uses Minecraft's own LAN discovery, the same one behind "Open to LAN" worlds.
+It uses Minecraft's own LAN discovery, the same one behind "Open to LAN" worlds. On Fabric and NeoForge, you can also use it in your own game, for the worlds you open to LAN.
 
 ## See it working
 
@@ -31,12 +31,19 @@ One command changes the text in the list, with colors and values from your serve
   <img src="assets/cards/setmotd-en.png" alt="/blb setmotd using {server} and {version}, and the text shown in the list" width="720" />
 </p>
 
+No server? On Fabric and NeoForge, the game's own menu gets a button to choose how your world is announced:
+
+<p align="center">
+  <img src="assets/cards/lan-world-en.png" alt="The BLBX screen in the game: announce this world, text shown in the list, preview and network" width="720" />
+</p>
+
 ## Features
 
 - **One JAR for the whole Bukkit family:** Bukkit, CraftBukkit, Spigot, Paper, Purpur and Folia (experimental).
 - **Proxies, Sponge and mods:** Velocity, BungeeCord, Waterfall, Sponge, Fabric and NeoForge each have their own file.
 - **Control panel** with `/blb menu`: an inventory menu on the Bukkit family, a clickable chat menu on the other platforms.
 - **MOTD placeholders:** `{online}`, `{max}`, `{version}` and `{server}` everywhere, plus PlaceholderAPI on Bukkit, Spigot, Paper and Purpur.
+- **Worlds opened to LAN** on Fabric and NeoForge: announced on all your networks, including VPNs that behave like a LAN, with the text you choose. Minecraft alone uses one network.
 - **Network adapters** picked automatically, or chosen and excluded by you. Adapters that appear or come back, such as Wi-Fi and VPN, are detected.
 - **18 languages** built in, all editable.
 - **Update notice** for the console and admins. Nothing is downloaded by itself.
@@ -65,8 +72,10 @@ Get it on [Modrinth](https://modrinth.com/plugin/betterlanbroadcaster-x) or in t
 | Velocity | `BetterLANBroadcasterX-Velocity-*.jar` | The versions your proxy accepts | 17+ |
 | BungeeCord, Waterfall | `BetterLANBroadcasterX-Bungee-*.jar` | The versions your proxy accepts | 17+ |
 | Sponge | `BetterLANBroadcasterX-Sponge-*.jar` | 1.19.4 to 1.21.10 | 17+ |
-| Fabric (needs Fabric API) | `BetterLANBroadcasterX-Fabric-*.jar` | 26.1 or newer, dedicated servers | 25 |
-| NeoForge | `BetterLANBroadcasterX-NeoForge-*.jar` | 26.1 or newer, dedicated servers | 25 |
+| Fabric (needs Fabric API) | `BetterLANBroadcasterX-Fabric-*.jar` | 26.1 or newer | 25 |
+| NeoForge | `BetterLANBroadcasterX-NeoForge-*.jar` | 26.1 or newer | 25 |
+
+The Fabric and NeoForge files work on dedicated servers and in your own game.
 
 <details>
 <summary><strong>Tested on real servers</strong></summary>
@@ -82,6 +91,8 @@ Get it on [Modrinth](https://modrinth.com/plugin/betterlanbroadcaster-x) or in t
 | Fabric | 26.1.2, 26.2, 26.3 and 26.4 |
 | NeoForge | 26.1.2, 26.2, 26.3 and 26.4 beta |
 
+Worlds opened to LAN were tested in the real game, on Fabric and NeoForge: 26.1, 26.1.2, 26.2, 26.3 and 26.4.1.
+
 Other versions in the table above are expected to work, but were not tested. Not every version was tested again in each release.
 
 </details>
@@ -94,6 +105,14 @@ Other versions in the table above are expected to work, but were not tested. Not
 
 On a network with a proxy, install BLBX **only on the proxy**.
 
+### Worlds opened to LAN (Fabric and NeoForge)
+
+1. Put the file in the `mods` folder of your game. Your friends do not need it.
+2. Open your world, pause and choose **Open to LAN**. On Minecraft 26.3 or newer, choose **World Options...**.
+3. Click **LAN announcement (BLBX)...** to change the text, the network, or turn the announcement off.
+
+On Minecraft 26.1, the game hides this menu while the world is open, so choose the options first.
+
 > **Updating from 2.1.0 or older?** Your `config.yml` is kept. If it has `broadcast-enabled: false`, run `/blb start` once.
 >
 > **Coming from 1.x on Velocity?** The first start imports the settings from `plugins/betterlanbroadcaster/config.yml`. Delete the old JAR so the server is not announced twice.
@@ -103,6 +122,8 @@ Every setting and the troubleshooting guide are in the [wiki](https://github.com
 ## Commands
 
 Permission: `betterlanbroadcasterx.admin`, given to operators by default on the Bukkit family. On Fabric and NeoForge, operator level 3 or higher. `/blbx` and `/betterlanbroadcaster` also work.
+
+The commands are for servers. A world opened to LAN is configured in the game's menu.
 
 | Command | What it does |
 | :--- | :--- |
@@ -131,7 +152,7 @@ Permission: `betterlanbroadcasterx.admin`, given to operators by default on the 
 
 ## How it works
 
-BLBX sends a small UDP multicast packet to `224.0.2.60:4445` every 1500 ms. The TTL is 1, so it does not leave the local network. The content is:
+BLBX sends a small UDP multicast packet to `224.0.2.60:4445` every 1500 ms. The TTL is 1, so it does not leave the local network. On NeoForge, worlds opened to LAN are also announced to `[ff75:230::60]:4445`, where the NeoForge game listens. The content is:
 
 ```text
 [MOTD]<motd>[/MOTD][AD]<port>[/AD]

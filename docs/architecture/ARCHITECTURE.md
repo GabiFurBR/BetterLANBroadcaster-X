@@ -1,6 +1,6 @@
 # Arquitetura do BetterLANBroadcasterX (BLBX 2.3)
 
-Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.4.0)**, estruturada em **7 módulos Gradle** (`blbx-core` + 6 adaptadores de plataforma) que produzem **6 artefatos distributáveis**. Todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) usa um único JAR.
+Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.4.0; no Fabric e NeoForge, 2.4.1)**, estruturada em **7 módulos Gradle** (`blbx-core` + 6 adaptadores de plataforma) que produzem **6 artefatos distributáveis**. Todo o ecossistema Bukkit (Bukkit, CraftBukkit, Spigot, Paper, Purpur e Folia experimental) usa um único JAR.
 
 ---
 
@@ -8,7 +8,7 @@ Este documento descreve a arquitetura do **BetterLANBroadcasterX (BLBX 2.4.0)**,
 
 ```text
 BetterLANBroadcasterX/
-├── build.gradle.kts                  # Convenções globais, versão 2.4.0, Java 17 nos plugins e 25 nos mods, builds reproduzíveis, JUnit 5
+├── build.gradle.kts                  # Convenções globais, versão 2.4.0 (mods: 2.4.1), Java 17 nos plugins e 25 nos mods, builds reproduzíveis, JUnit 5
 ├── settings.gradle.kts               # 7 submódulos: core, bukkit, velocity, bungeecord, sponge, fabric, neoforge
 ├── .github/workflows/ci.yml          # CI: build com Java 25, testes dos plugins em Java 17 e 21, verificadores de artefatos e upload de JARs
 ├── gradle/
@@ -46,8 +46,14 @@ BetterLANBroadcasterX/
 ├── blbx-platform-bungeecord/         # BungeeCord e Waterfall legado (painel TextComponent, bungee.yml, ListenerInfo)
 ├── blbx-platform-sponge/             # SpongeAPI 10 (painel Adventure, META-INF/sponge_plugins.json)
 ├── blbx-modded-common/               # Código compartilhado pelos mods (não é módulo Gradle: é compilado por Fabric e NeoForge)
-├── blbx-platform-fabric/             # Classe de entrada e fabric.mod.json
-└── blbx-platform-neoforge/           # Classe de entrada e META-INF/neoforge.mods.toml
+│   └── src/main/java/com/betterlanbroadcasterx/modded/
+│       ├── ModLifecycle.java         # Servidor dedicado: comandos /blb e anúncio do servidor
+│       ├── LanWorldClient.java       # Jogo: entrada usada pelos mixins e pelo botão do menu de LAN
+│       ├── LanWorldAnnouncer.java    # Jogo: anuncia o mundo aberto no lugar do Minecraft
+│       ├── LanWorldScreen.java       # Jogo: tela de opções
+│       └── mixin/                    # Anúncio do jogo e o menu de LAN de cada versão do Minecraft
+├── blbx-platform-fabric/             # Classes de entrada (servidor e jogo) e fabric.mod.json
+└── blbx-platform-neoforge/           # Classes de entrada (servidor e jogo) e META-INF/neoforge.mods.toml
 ```
 
 ---
@@ -65,8 +71,8 @@ BetterLANBroadcasterX/
 | `blbx-platform-velocity` | `blbx-core`, `velocity-api:3.4.0` (`compileOnly` + `annotationProcessor`) | `BetterLANBroadcasterX-Velocity-2.4.0.jar` |
 | `blbx-platform-bungeecord` | `blbx-core`, `bstats-bungeecord:3.2.1`, `bungeecord-api:1.20-R0.2` (`compileOnly`) | `BetterLANBroadcasterX-Bungee-2.4.0.jar` |
 | `blbx-platform-sponge` | `blbx-core`, `bstats-sponge:3.2.1`, `spongeapi:10.0.0` (`compileOnly`) | `BetterLANBroadcasterX-Sponge-2.4.0.jar` |
-| `blbx-platform-fabric` | `blbx-core`, `blbx-modded-common`, Minecraft `26.1.2`, Fabric API | `BetterLANBroadcasterX-Fabric-2.4.0.jar` |
-| `blbx-platform-neoforge` | `blbx-core`, `blbx-modded-common`, NeoForge `26.1.2.130` | `BetterLANBroadcasterX-NeoForge-2.4.0.jar` |
+| `blbx-platform-fabric` | `blbx-core`, `blbx-modded-common`, Minecraft `26.1.2`, Fabric API | `BetterLANBroadcasterX-Fabric-2.4.1.jar` |
+| `blbx-platform-neoforge` | `blbx-core`, `blbx-modded-common`, NeoForge `26.1.2.130` | `BetterLANBroadcasterX-NeoForge-2.4.1.jar` |
 
 Todos os 6 artefatos distributáveis relocam `dev.dejvokep.boostedyaml` → `com.betterlanbroadcasterx.libs.boostedyaml`, removem assinaturas e `META-INF/maven/**` + `META-INF/versions/*/module-info.class`, e são auditados automaticamente durante `./gradlew check`.
 
@@ -128,3 +134,23 @@ Quando `io.papermc.paper.threadedregions.RegionizedServer` é detectado:
 - `LanProbe` isola a rede: `JvmLanProbe` escuta o grupo `224.0.2.60:4445` em cada interface ativa, sem enviar nada, e testa a porta anunciada em todas as interfaces ao mesmo tempo. Tudo é NIO não bloqueante, com limite de tempo e cancelamento quando o motor entra em `SHUTDOWN`.
 - `DefaultBlbxAdminService.runDoctor()` roda em uma thread própria (`BLBX-Doctor`), uma verificação por vez. **Nunca** use o `asyncExecutor`: é a mesma thread que envia os anúncios, e esperar nela calaria justamente o que está sendo verificado.
 - Uma segunda origem com o mesmo IP da máquina e a mesma porta anunciada indica outro anunciante: o BLBX usa uma única porta UDP por interface.
+
+---
+
+## 6. Mundos abertos para LAN (Fabric e NeoForge)
+
+No jogo não há servidor dedicado: o BLBX assume o anúncio que o Minecraft já faz quando o jogador abre o mundo para a LAN.
+
+1. **Quem anuncia (`LanServerPingerMixin` + `LanWorldAnnouncer`):** a thread de anúncio do Minecraft continua rodando e pergunta ao BLBX antes de cada pacote. Se o BLBX estiver anunciando, o pacote do jogo não sai; se não conseguir (arquivo com erro, nenhuma rede), o do jogo sai como sempre. Assim o mundo nunca aparece em dobro nem some por causa do BLBX.
+2. **Motor:** é o mesmo `LanBroadcastEngine` dos servidores, com as opções de `config/betterlanbroadcasterx/lan-world.yml`. O `YamlConfigStore` recebe os padrões desse arquivo e só grava as chaves que existem nele.
+3. **Grupo IPv6:** o NeoForge troca o grupo de descoberta do jogo por `ff75:230::60`. O BLBX lê o grupo no próprio pacote do jogo e, se for IPv6, o `NioDatagramMulticastTransport` anuncia nele e também em `224.0.2.60`.
+4. **Botão:** cada versão do Minecraft tem o seu menu, e cada menu tem o seu mixin. O `LanWorldMixinPlugin` deixa de fora os que não existem na versão em uso.
+
+   | Minecraft | Menu | Mixin |
+   | :--- | :--- | :--- |
+   | 26.1 | `ShareToLanScreen` | `ShareToLanScreenMixin` |
+   | 26.2 | `MultiplayerOptionsScreen` | `MultiplayerOptionsScreenMixin` |
+   | 26.3 ou mais novo | `WorldOptionsScreen` | `WorldOptionsScreenMixin` |
+
+5. **Tela (`LanWorldScreen`):** usa só componentes do Minecraft que são iguais em todas as versões suportadas, sem código de desenho próprio. Os textos ficam em `assets/betterlanbroadcasterx/lang/`, nos mesmos 18 idiomas.
+6. **Falhas:** os mixins são opcionais (`required: false`, `defaultRequire: 0`). Se uma versão futura do Minecraft mudar esses menus, o jogo abre normalmente, sem o botão.

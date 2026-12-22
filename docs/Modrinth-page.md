@@ -6,7 +6,7 @@
   <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/cards/banner-en.png" alt="Without BLBX every player types the address. With BLBX the server shows up by itself." width="900" />
 </p>
 
-**BetterLANBroadcasterX (BLBX)** shows your Minecraft server in the **Multiplayer** screen of everyone on the same local network. Players do not type an address and do not install anything. It uses Minecraft's own LAN discovery, the same one behind "Open to LAN" worlds.
+**BetterLANBroadcasterX (BLBX)** shows your Minecraft server in the **Multiplayer** screen of everyone on the same local network. Players do not type an address and do not install anything. It uses Minecraft's own LAN discovery, the same one behind "Open to LAN" worlds. On Fabric and NeoForge, you can also use it in your own game, for the worlds you open to LAN.
 
 <p>
   <a href="https://github.com/GabiFurBR/BetterLANBroadcaster-X/wiki"><img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/badges/docs.svg" alt="Read the documentation" height="48" /></a>
@@ -34,9 +34,21 @@
 | Bukkit, Spigot, Paper, Purpur, Folia (experimental) | 1.18 or newer | 17 or newer |
 | Velocity, BungeeCord, Waterfall | The versions your proxy accepts | 17 or newer |
 | Sponge | 1.19.4 to 1.21.10 | 17 or newer |
-| Fabric (needs Fabric API), NeoForge | 26.1 or newer, dedicated servers | 25 |
+| Fabric (needs Fabric API), NeoForge: servers and your own game | 26.1 or newer | 25 |
 
 Each platform has its own file. Pick yours in the **Versions** tab, put it in `plugins` (or `mods` on Sponge, Fabric and NeoForge) and start the server. Broadcasting is already on.
+
+## Worlds opened to LAN
+
+No server? On Fabric and NeoForge, put BLBX in the `mods` folder of your game. The menu that opens your world to LAN gets a button to change the text your friends see, choose the network, or turn the announcement off.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/GabiFurBR/BetterLANBroadcaster-X/main/assets/cards/lan-world-en.png" alt="The BLBX screen in the game: announce this world, text shown in the list, preview and network" width="720" />
+</p>
+
+- The world is announced on **all your networks**, including VPNs that behave like a LAN, such as Radmin VPN. Minecraft alone uses one.
+- Only you need BLBX. Your friends install nothing.
+- The button is in **Open to LAN**. On Minecraft 26.3 or newer, it is in **World Options...**.
 
 ## It tells you what is wrong
 

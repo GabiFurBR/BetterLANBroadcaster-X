@@ -15,7 +15,7 @@
 
 **BetterLANBroadcasterX（BLBX）** 让你的 Minecraft 服务器自动出现在同一局域网内所有玩家的**多人游戏**界面中。玩家无需输入地址，也无需安装任何东西。
 
-它使用 Minecraft 自带的局域网发现功能，与“对局域网开放”的世界相同。
+它使用 Minecraft 自带的局域网发现功能，与“对局域网开放”的世界相同。在 Fabric 和 NeoForge 上，你也可以在自己的游戏中使用它，用于对局域网开放的世界。
 
 ## 效果展示
 
@@ -31,12 +31,19 @@
   <img src="assets/cards/setmotd-zh.png" alt="使用 {server} 和 {version} 的 /blb setmotd 命令，以及列表中显示的文字" width="720" />
 </p>
 
+没有服务器？在 Fabric 和 NeoForge 上，游戏自带的菜单中会多出一个按钮，用来设置如何广播你的世界：
+
+<p align="center">
+  <img src="assets/cards/lan-world-zh.png" alt="游戏中的 BLBX 界面：广播此世界、列表中显示的文字、预览和网络" width="720" />
+</p>
+
 ## 功能
 
 - **一个 JAR 支持整个 Bukkit 系列：** Bukkit、CraftBukkit、Spigot、Paper、Purpur 和 Folia（实验性）。
 - **代理端、Sponge 和模组：** Velocity、BungeeCord、Waterfall、Sponge、Fabric 和 NeoForge 都有对应的文件。
 - **控制面板** `/blb menu`：Bukkit 系列使用物品栏菜单，其他平台使用可点击的聊天菜单。
 - **MOTD 占位符：** 所有平台都支持 `{online}`、`{max}`、`{version}` 和 `{server}`，Bukkit、Spigot、Paper 和 Purpur 还支持 PlaceholderAPI。
+- **对局域网开放的世界**（Fabric 和 NeoForge）：使用你设置的文字，在所有网络上广播，包括行为类似局域网的 VPN。Minecraft 本身只使用一个网络。
 - **网络适配器**可自动选择，也可手动指定或排除。新出现或恢复的适配器（如 Wi-Fi 和 VPN）会被自动检测。
 - 内置 **18 种语言**，均可编辑。
 - 向控制台和管理员发送**更新提醒**，不会自动下载任何内容。
@@ -65,8 +72,10 @@
 | Velocity | `BetterLANBroadcasterX-Velocity-*.jar` | 代理端支持的版本 | 17+ |
 | BungeeCord、Waterfall | `BetterLANBroadcasterX-Bungee-*.jar` | 代理端支持的版本 | 17+ |
 | Sponge | `BetterLANBroadcasterX-Sponge-*.jar` | 1.19.4 至 1.21.10 | 17+ |
-| Fabric（需要 Fabric API） | `BetterLANBroadcasterX-Fabric-*.jar` | 26.1 或更高，仅限专用服务器 | 25 |
-| NeoForge | `BetterLANBroadcasterX-NeoForge-*.jar` | 26.1 或更高，仅限专用服务器 | 25 |
+| Fabric（需要 Fabric API） | `BetterLANBroadcasterX-Fabric-*.jar` | 26.1 或更高 | 25 |
+| NeoForge | `BetterLANBroadcasterX-NeoForge-*.jar` | 26.1 或更高 | 25 |
+
+Fabric 和 NeoForge 的文件既可用于专用服务器，也可用于你自己的游戏。
 
 <details>
 <summary><strong>已在真实服务器上测试</strong></summary>
@@ -82,6 +91,8 @@
 | Fabric | 26.1.2、26.2、26.3 和 26.4 |
 | NeoForge | 26.1.2、26.2、26.3 和 26.4 beta |
 
+对局域网开放的世界已在真实游戏中测试（Fabric 和 NeoForge）：26.1、26.1.2、26.2、26.3 和 26.4.1。
+
 上一张表中的其他版本预计可以使用，但未经测试。并非每次发布都会重新测试所有版本。
 
 </details>
@@ -94,6 +105,14 @@
 
 如果网络中有代理端，请**只在代理端**安装 BLBX。
 
+### 对局域网开放的世界（Fabric 和 NeoForge）
+
+1. 将文件放入你游戏的 `mods` 文件夹。你的好友不需要安装。
+2. 打开你的世界，暂停并选择**对局域网开放**。在 Minecraft 26.3 或更高版本中，选择**世界选项…**。
+3. 点击**局域网广播（BLBX）…**，即可修改文字、选择网络或关闭广播。
+
+在 Minecraft 26.1 中，世界开放后游戏会隐藏此菜单，因此请先设置选项。
+
 > **从 2.1.0 或更早版本更新？** 你的 `config.yml` 会保留。如果其中有 `broadcast-enabled: false`，请执行一次 `/blb start`。
 >
 > **从 Velocity 的 1.x 版本升级？** 首次启动时会导入 `plugins/betterlanbroadcaster/config.yml` 中的设置。请删除旧的 JAR，以免服务器被重复广播。
@@ -103,6 +122,8 @@
 ## 命令
 
 权限：`betterlanbroadcasterx.admin`，在 Bukkit 系列中默认授予管理员（OP）。Fabric 和 NeoForge 需要 3 级或更高的管理员权限。也可以使用 `/blbx` 和 `/betterlanbroadcaster`。
+
+这些命令用于服务器。对局域网开放的世界在游戏菜单中设置。
 
 | 命令 | 作用 |
 | :--- | :--- |
@@ -131,7 +152,7 @@
 
 ## 工作原理
 
-BLBX 每 1500 毫秒向 `224.0.2.60:4445` 发送一个小型 UDP 组播数据包。TTL 为 1，因此不会离开局域网。内容格式为：
+BLBX 每 1500 毫秒向 `224.0.2.60:4445` 发送一个小型 UDP 组播数据包。TTL 为 1，因此不会离开局域网。在 NeoForge 上，对局域网开放的世界还会广播到 `[ff75:230::60]:4445`，即 NeoForge 游戏监听的地址。内容格式为：
 
 ```text
 [MOTD]<motd>[/MOTD][AD]<port>[/AD]
